@@ -1,0 +1,28 @@
+# Build outputs
+build/
+cmake-build-*/
+*.o
+*.obj
+*.elf
+*.axf
+*.bin
+*.hex
+*.map
+*.lst
+
+# IDE
+.vscode/
+.idea/
+*.uvguix.*
+*.uvoptx
+*.uvprojx.bak
+*.uvprojx.orig
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local env
+.env
+.env.*
