@@ -1,47 +1,119 @@
-# 驱动代码模式（骨架、错误码、超时、线程安全）
+# 器件驱动模式（Components 层，C 面向对象）
 
-> 命名遵循：全小写 + 下划线；对外函数 `<模块>_<对象>_<动作>`；静态函数 `prv_...`；结构体 `struct xxx`（不 typedef）；变量行尾注释。
+> 器件驱动放 `Components/<器件>/`；用 C 结构体 + 函数指针实现"对象"，不依赖 C++。
+> 硬件访问只通过 BSP；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
 
-## 一、标准骨架
+## 一、标准骨架（实例 + 虚表 + 配置 + 状态）
 
 ```c
-/* bsp_xxx.c */
-#include "bsp_xxx.h"
-#include "bsp_pin_map.h"   /* 引脚宏 */
-#include "bsp_config.h"    /* 板级参数 */
+/* Components/dht11/dht11.h */
+struct dht11_cfg {
+    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP/bsp_pin_map.h */
+    uint32_t timeout_ms;    /* 单次等待超时，单位 ms */
+};
 
-/* ==================== 模块内部状态 ==================== */
-static struct xxx_state {
+struct dht11_data {
+    float temp_c;       /* 温度，单位℃ */
+    float humi_pct;     /* 湿度，单位%RH */
+    uint32_t tick_ms;   /* 采样时间戳，单位 ms */
+};
+
+struct dht11_state {
     uint8_t is_ready;        /* 1=初始化完成 */
     uint32_t last_read_ms;   /* 上次读取时刻 */
     uint16_t err_count;      /* 连续错误计数 */
-} s_xxx_state;               /* 模块状态实例，仅本文件可见 */
+};
 
-/* ==================== 私有函数 ==================== */
-static bsp_status_t prv_wait_ready(uint32_t timeout_ms);
+struct dht11_dev;
 
-/* ==================== 对外接口 ==================== */
-bsp_status_t xxx_init(void)
+struct dht11_ops {
+    bsp_status_t (*init)(struct dht11_dev *p_self);
+    bsp_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
+};
+
+struct dht11_dev {
+    const struct dht11_ops *ops_ptr;   /* 虚表 */
+    const struct dht11_cfg *cfg_ptr;   /* 配置 */
+    struct dht11_state state;          /* 状态 */
+};
+
+bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg);
+bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+```
+
+```c
+/* Components/dht11/dht11.c */
+static bsp_status_t prv_dht11_init(struct dht11_dev *p_self);
+static bsp_status_t prv_dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+
+static const struct dht11_ops s_dht11_ops = {
+    .init = prv_dht11_init,
+    .read = prv_dht11_read,
+};
+
+bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
 {
-    /* 1. 引脚/总线初始化（宏来自 bsp_pin_map.h / bsp_config.h）
-       2. 上电延时
-       3. 读 ID / 自检
-       4. 置就绪标志 */
-    s_xxx_state.is_ready = 1;
-    return BSP_OK;
-}
-
-bsp_status_t xxx_data_read(struct xxx_data *p_out)
-{
-    if (p_out == 0 || s_xxx_state.is_ready == 0) {
+    if (p_self == 0 || p_cfg == 0) {
         return BSP_ERR_PARAM;
     }
-    /* 读寄存器/时序；超时返回 BSP_ERR_TIMEOUT；CRC 错返回 BSP_ERR_CRC */
-    return BSP_OK;
+    p_self->ops_ptr = &s_dht11_ops;
+    p_self->cfg_ptr = p_cfg;
+    p_self->state.is_ready = 0U;
+    p_self->state.last_read_ms = 0U;
+    p_self->state.err_count = 0U;
+    return p_self->ops_ptr->init(p_self);
+}
+
+bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out)
+{
+    if (p_self == 0 || p_self->ops_ptr == 0 || p_self->cfg_ptr == 0) {
+        return BSP_ERR_PARAM;
+    }
+    return p_self->ops_ptr->read(p_self, p_out);
 }
 ```
 
-## 二、统一错误码
+## 二、多实例
+
+```c
+static struct dht11_dev s_dht11_room;   /* 室内实例 */
+static struct dht11_dev s_dht11_out;    /* 室外实例 */
+
+static const struct dht11_cfg s_cfg_room = {
+    .data_gpio = DHT11_ROOM_GPIO,       /* BSP 引脚描述 */
+    .timeout_ms = 10U,
+};
+static const struct dht11_cfg s_cfg_out = {
+    .data_gpio = DHT11_OUT_GPIO,
+    .timeout_ms = 10U,
+};
+
+dht11_init(&s_dht11_room, &s_cfg_room);
+dht11_init(&s_dht11_out, &s_cfg_out);
+```
+
+- 同一器件多个实例：配置不同（引脚/地址/超时），代码共用
+- 每个实例状态独立，不共用全局变量
+- 内存不足时降级为单实例，但接口仍保留 `p_self`
+
+## 三、硬件延时（硬性要求）
+
+| 用途 | 实现 |
+| --- | --- |
+| us 级位时序 | `bsp_delay_us()`，基于 DWT/TIM/SysTick |
+| ms 级等待 | `bsp_delay_ms()`（HAL_Delay/SysTick）或 RTOS `vTaskDelay` |
+| 禁止 | `for(i=0;i<n;i++);`、`while(delay--);`、`__NOP()` 校准循环 |
+
+模板见 `assets/bsp_delay_dwt.c` / `assets/bsp_delay_dwt.h`。
+
+## 四、总线与 GPIO 访问
+
+- 器件驱动通过 BSP 接口：`bsp_i2c_*` / `bsp_spi_*` / `bsp_gpio_*` / `bsp_delay_*`
+- 不直接写寄存器，不直接操作 `GPIOx->ODR`
+- 共享 I2C/SPI 总线：每次传输调用 `bsp_i2c_lock/unlock`（RTOS 下 App 注入互斥）
+- 同一器件多实例共用总线时，锁的粒度是"一次传输"，不是整个业务
+
+## 五、错误码与超时
 
 ```c
 typedef enum {
@@ -50,49 +122,16 @@ typedef enum {
     BSP_ERR_TIMEOUT,     /* 超时 */
     BSP_ERR_IO,          /* 总线/IO 错误 */
     BSP_ERR_NOT_READY,   /* 未初始化 */
-    BSP_ERR_CRC,         /* 校验失败 */
-    BSP_ERR_BUSY         /* 总线忙 */
+    BSP_ERR_CRC          /* 校验失败 */
 } bsp_status_t;
 ```
 
-规则：
-- 所有对外函数返回 `bsp_status_t`（纯设置类可返回 void）
-- 不返回裸 `0/-1`，调用方不用猜
-- 错误码放 `BSP/bsp_common.h`
+- 所有等待有超时，不无限等
+- 重试只用于瞬时错误（ACK 失败/总线忙）
+- 超时时间进 `BSP/bsp_config.h` 或实例 `cfg`
+- 连续错误累加，超阈值置故障
 
-## 三、超时与重试
-
-- 所有"等待"都要有超时（循环计数或 `HAL_GetTick()` 差值）
-- 重试只用于瞬时错误（总线忙、ACK 失败），不用于参数错误
-- 超时时间进 `BSP/bsp_config.h`（如 `DHT11_TIMEOUT_MS`）
-
-```c
-static bsp_status_t xxx_wait_flag(uint32_t timeout_ms)
-{
-    uint32_t start_ms = HAL_GetTick();   /* 超时计时起点 */
-
-    while (!xxx_flag_is_set()) {
-        if (HAL_GetTick() - start_ms > timeout_ms) {
-            return BSP_ERR_TIMEOUT;
-        }
-    }
-    return BSP_OK;
-}
-```
-
-## 四、总线访问与线程安全
-
-```c
-/* BSP 层提供，裸机下为空实现，RTOS 下用互斥 */
-bsp_status_t bsp_i2c_lock(uint32_t timeout_ms);
-void         bsp_i2c_unlock(void);
-```
-
-- 同一 I2C/SPI 上挂多个器件时，**每次传输**加锁，不要整段业务加锁
-- 锁的粒度尽量小；不要在锁内做长延时
-- 裸机下空实现，保证代码一份、两种运行方式都能用
-
-## 五、ISR 与主循环边界
+## 六、ISR 与主循环边界
 
 | 放中断里 | 放任务/主循环 |
 | --- | --- |
@@ -101,98 +140,35 @@ void         bsp_i2c_unlock(void);
 | 发信号量/队列（FromISR） | 串口打印 |
 | 计脉冲/测周期 | 重试与错误恢复 |
 
-共享变量示例：
-
-```c
-static volatile uint8_t s_rx_byte;   /* ISR 写入、主循环读取，单字节原子 */
-```
-
-```c
-static volatile uint32_t s_pulse_width_us;  /* ISR 写、主循环读；32 位对齐读写原子 */
-```
-
-## 六、时序敏感器件（DHT11/DS18B20/超声波）
-
-- 必须提供 us 级延时：`bsp_delay_us(us)`
-- 临界区内关中断（短），读完立即开
-- 采样间隔写进宏（DHT11 ≥1s）
-- 驱动内不用 `vTaskDelay` 做位时序
-- 校验失败重试 1～2 次，连续失败置故障
-
 ## 七、非阻塞设计
 
-**裸机**：状态机
+**裸机**：`xxx_poll()` 状态机，不用长阻塞。
 
-```c
-typedef enum {
-    XXX_STATE_IDLE = 0,   /* 空闲 */
-    XXX_STATE_WAIT,       /* 等待转换完成 */
-    XXX_STATE_DONE        /* 转换完成 */
-} xxx_state_t;
+**RTOS**：任务阻塞在队列/信号量上，驱动函数不长时间阻塞；位时序用硬件延时。
 
-static xxx_state_t s_xxx_state = XXX_STATE_IDLE;   /* 当前状态 */
+## 八、内存与动态分配
 
-void xxx_poll(void)   /* 主循环调用，不阻塞 */
-{
-    switch (s_xxx_state) {
-        case XXX_STATE_IDLE:  xxx_start(); s_xxx_state = XXX_STATE_WAIT; break;
-        case XXX_STATE_WAIT:  if (xxx_is_ready()) s_xxx_state = XXX_STATE_DONE; break;
-        default: break;
-    }
-}
-```
+- 实例、配置、状态、缓冲区全部**静态分配**
+- 裸机：**禁止** `malloc/free/calloc/realloc`
+- RTOS：优先静态创建（`xTaskCreateStatic`、静态队列）；堆仅固定大小并写入内存预算
+- 实例大小进 `Docs/memory-budget.md`：`N × sizeof(struct xxx_dev)`
 
-**RTOS**：任务里阻塞等待队列/信号量，驱动本身不长时间阻塞。
+## 九、配置分层
 
-## 八、日志与调试
-
-```c
-#define BSP_LOG(fmt, ...)  bsp_usart_printf("[BSP] " fmt "\r\n", ##__VA_ARGS__)
-```
-
-- 调试日志可开关（`BSP_LOG_EN`）
-- RTOS 下日志加互斥或使用专用低优先级任务，避免多任务交错
-- 不在中断里打印
-
-## 九、配置分层（引脚只在 BSP）
-
-`BSP/bsp_pin_map.h`：
-
-```c
-/* 引脚（与硬件搭建文档一致） */
-#define DHT11_DATA_PORT        GPIOA      /* DHT11 数据端口 */
-#define DHT11_DATA_PIN         GPIO_PIN_11 /* DHT11 数据引脚 */
-#define OLED_SCL_PORT          GPIOB      /* OLED SCL 端口 */
-#define OLED_SCL_PIN           GPIO_PIN_6 /* OLED SCL 引脚 */
-#define OLED_SDA_PORT          GPIOB      /* OLED SDA 端口 */
-#define OLED_SDA_PIN           GPIO_PIN_7 /* OLED SDA 引脚 */
-```
-
-`BSP/bsp_config.h`：
-
-```c
-/* 板级参数 */
-#define DHT11_TIMEOUT_MS       10         /* 单次读取超时，单位 ms */
-#define I2C_TIMEOUT_MS         20         /* 总线锁超时，单位 ms */
-```
-
-`App/app_config.h`（只放业务参数）：
-
-```c
-#define DHT11_SAMPLE_PERIOD_MS 1000       /* 业务采样周期，单位 ms */
-#define TEMP_TARGET_C          30.0f      /* 目标温度，单位℃ */
-```
-
-> App 层不 include `bsp_pin_map.h`；引脚只由 BSP 使用。
+| 配置 | 放哪 |
+| --- | --- |
+| 引脚描述 | `BSP/bsp_pin_map.h`（如 `DHT11_ROOM_GPIO`） |
+| 总线/超时默认值 | `BSP/bsp_config.h` |
+| 实例配置 | App 服务里的 `static const struct xxx_cfg` |
+| 业务参数 | `App/app_config.h` |
 
 ## 十、自检
 
-- [ ] 所有等待都有超时
-- [ ] 对外函数有参数检查
-- [ ] 错误码统一为 `bsp_status_t`
-- [ ] 总线访问加锁（RTOS）
-- [ ] ISR 不做重活
-- [ ] 时序模块有 us 延时实现
-- [ ] 引脚/参数来自配置宏
-- [ ] 结构体 `struct xxx`，无 typedef
-- [ ] 每个变量/成员有行尾注释
+- [ ] 器件驱动在 `Components/<器件>/`，不在 BSP
+- [ ] 使用 dev/ops/cfg/state，可多实例
+- [ ] 硬件访问只通过 BSP，无直接寄存器
+- [ ] 位时序用 `bsp_delay_us()`，无软件空循环
+- [ ] 所有等待有超时
+- [ ] 裸机无 malloc；RTOS 静态优先
+- [ ] 实例大小已计入内存预算
+- [ ] 注释/命名符合规范

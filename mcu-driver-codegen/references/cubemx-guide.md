@@ -110,7 +110,7 @@ void app_system_init(void)
 | 重新生成后 main 又变长 | CubeMX 重写 main.c | 重新应用最小 main |
 | 外设初始化两次 | main 调了 MX，BSP 又调一次 | 只保留 BSP 一处 |
 | 找不到 `MX_*` 原型 | 没开"pair .c/.h" | 打开选项重新生成 |
-| 业务代码丢 | 写在 `Core/` 生成文件里 | 业务只写 BSP/App |
+| 业务代码丢 | 写在 `Core/` 生成文件里 | 业务只写 BSP/Components/App |
 | BSP 里改引脚不生效 | 引脚在 `.ioc` 里 | 改 `.ioc` 重新生成 |
 | 中断里调 App | IRQHandler 写了业务 | 移到任务/主循环 |
 

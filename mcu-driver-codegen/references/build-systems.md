@@ -21,15 +21,18 @@ set(APP_SRC
     Core/system_stm32f1xx.c
     App/app_main.c
     App/app_tasks.c
+    BSP/bsp_gpio.c
     BSP/bsp_delay.c
     BSP/bsp_usart.c
     BSP/bsp_i2c.c
-    BSP/bsp_dht11.c
-    BSP/bsp_oled.c
+    BSP/bsp_led.c
+    Components/dht11/dht11.c
+    Components/bh1750/bh1750.c
+    Components/oled/oled.c
 )
 
 # 按需追加 RTOS / GUI
-# list(APPEND APP_SRC Middlewares/Third_Party/FreeRTOS/Source/*.c)
+# list(APPEND APP_SRC Middleware/FreeRTOS/Source/*.c)
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 
@@ -37,11 +40,12 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     Core/Inc
     App
     BSP
+    Components
     Drivers/CMSIS/Include
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/STM32F1xx_HAL_Driver/Inc
-    # Middlewares/Third_Party/FreeRTOS/Source/include
-    # Middlewares/Third_Party/lvgl
+    # Middleware/FreeRTOS/Source/include
+    # Middleware/lvgl
 )
 
 target_compile_definitions(${PROJECT_NAME}.elf PRIVATE
@@ -98,9 +102,10 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 ```
 Application   : Core/main.c, Core/stm32f1xx_it.c, App/*.c
-BSP           : BSP/*.c（板级基础 + 器件驱动）
+Components    : Components/*/*.c（器件驱动）
+BSP           : BSP/*.c（板级：引脚/总线/延时/板载小件）
 Drivers       : CMSIS, STM32F1xx_HAL_Driver（或 StdPeriph）
-Middlewares   : FreeRTOS（如用）、lvgl（如用）
+Middleware    : FreeRTOS（如用）、lvgl（如用）
 Doc           : 可选
 ```
 
@@ -121,13 +126,14 @@ Doc           : 可选
 Core/Inc
 App
 BSP
+Components
 UI
 Drivers/CMSIS/Include
 Drivers/CMSIS/Device/ST/STM32F1xx/Include
 Drivers/STM32F1xx_HAL_Driver/Inc
-Middlewares/Third_Party/FreeRTOS/Source/include
-Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM3
-Middlewares/Third_Party/lvgl
+Middleware/FreeRTOS/Source/include
+Middleware/FreeRTOS/Source/portable/RVDS/ARM_CM3
+Middleware/lvgl
 ```
 
 ### 3. 启动文件
@@ -138,9 +144,10 @@ Middlewares/Third_Party/lvgl
 ### 4. 添加生成文件
 
 1. 右键分组 → Add Existing Files
-2. 把新 `BSP/bsp_*.c` 加到 `BSP` 组
-3. 头文件加入 Include Paths（目录级，不是逐个文件）
+2. 把新 `BSP/bsp_*.c` 加到 `BSP` 组；`Components/<器件>/<器件>.c` 加到 `Components` 组
+3. 头文件加入 Include Paths（`BSP`、`Components`、`App` 目录级，不是逐个文件）
 4. 编译，看是否有 `undefined symbol`（多半是没加 .c 或没加 include）
+5. 看 `.map`：Flash/RAM 是否超预算（F103C8T6：64KB/20KB）
 
 ## 三、两种构建的差异速查
 

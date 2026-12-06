@@ -64,7 +64,8 @@
 - 硬件选型：先确认主控平台与面包板/PCB；四类校验（供电/接口/资源/供货）；**关键器件查原厂手册/官网/商城并标注核验状态**
 - 功能拆解：模块编号 = 编程递加顺序；接口契约与测试计划必写
 - 硬件搭建：引脚必须来自"本封装 + 本板"可用集；每条写理由与依据，并标注核验状态（已核验/未核验/冲突）
-- 驱动生成：`app_main → App 业务 → BSP → HAL`；引脚只在 BSP；命名 snake_case + 作用域前缀；结构体用 `struct xxx` 不 typedef
+- 驱动生成：`app_main → App 业务 → Components → BSP → HAL`；器件驱动放 `Components/<器件>/`，Middleware 只放第三方；引脚只在 BSP；命名 snake_case + 作用域前缀；结构体用 `struct xxx` 不 typedef
+- 硬性规则：延时必须用 DWT/TIM/SysTick 硬件延时；写代码前估 Flash/RAM；内存足够用 C 面向对象（dev/ops/cfg/state）；裸机禁止动态内存
 - CubeMX 工程：`main` 只留 `HAL_Init`/`SystemClock_Config`/`app_main`，`MX_*` 收进 `bsp_board`
 
 ## 目录说明

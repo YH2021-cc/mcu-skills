@@ -14,7 +14,7 @@
 ### 1. 工程文件
 
 ```
-Middlewares/Third_Party/FreeRTOS/
+Middleware/FreeRTOS/
 ├── Source/
 │   ├── tasks.c / queue.c / list.c / timers.c / event_groups.c
 │   ├── portable/GCC/ARM_CM3/（CMake）或 RVDS/ARM_CM3/（Keil）
@@ -66,15 +66,15 @@ Middlewares/Third_Party/FreeRTOS/
 ### 6. 延时与阻塞
 
 - 任务里用 `vTaskDelay(pdMS_TO_TICKS(ms))`，不用 `HAL_Delay`
-- 器件时序（DHT11 的 18ms/40us）用忙等或硬件定时器，**不能**用 `vTaskDelay`（精度不够）
+- 器件时序（DHT11 的 18ms/40us）用 `bsp_delay_us()`（DWT/TIM/SysTick 硬件延时），**不能**用 `vTaskDelay`（精度不够），也不能用软件空循环
 - 等总线用 `xSemaphoreTake(mutex, timeout)`，不要无限等
 
 ### 7. 堆与栈
 
-- `heap_4.c`（带合并）最常用
+- 优先 `xTaskCreateStatic` / 静态队列，避免堆碎片；裸机禁止动态内存
+- 必须用堆时选 `heap_4.c`（带合并），并把 `configTOTAL_HEAP_SIZE` 写进内存预算
 - 栈单位是 word（4 字节），256 word = 1KB
 - 开 `configCHECK_FOR_STACK_OVERFLOW` + `vApplicationStackOverflowHook` 打印任务名
-- 内存紧张时用 `xTaskCreateStatic` + 静态分配
 
 ## 三、其他 RTOS 差异
 

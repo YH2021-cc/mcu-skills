@@ -58,10 +58,12 @@
 
 必须能产出：
 
-- `BSP/bsp_*.c/h`（含 `bsp_pin_map.h`、`bsp_config.h`）
+- `Components/<器件>/<器件>.c/h`（C 面向对象，dev/ops/cfg/state，可多实例）
+- `BSP/bsp_*.c/h`（引脚映射、总线、硬件延时）
 - `App/app_*.c/h`（`app_main` 只调 App 业务文件）
 - `UI/ui_*.c/h`（如用 GUI）
 - 构建配置（CMakeLists 或 Keil 分组说明）
+- `Docs/memory-budget.md`（内存预估）
 - 工程约定书、文件作用域变量清单、自检报告
 
 ## 三、交接摘要格式

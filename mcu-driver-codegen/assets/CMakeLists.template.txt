@@ -13,24 +13,25 @@ set(APP_SRC
     Core/stm32f1xx_it.c
     Core/system_stm32f1xx.c
     App/app_main.c
+    BSP/bsp_gpio.c
     BSP/bsp_delay.c
     BSP/bsp_usart.c
-    BSP/bsp_dht11.c
-    BSP/bsp_oled.c
+    Components/dht11/dht11.c
+    Components/oled/oled.c
     Config/startup_stm32f103xb.s
 )
 
 # 需要 RTOS 时取消注释
 # list(APPEND APP_SRC
-#     Middlewares/Third_Party/FreeRTOS/Source/tasks.c
-#     Middlewares/Third_Party/FreeRTOS/Source/queue.c
-#     Middlewares/Third_Party/FreeRTOS/Source/list.c
-#     Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM3/port.c
-#     Middlewares/Third_Party/FreeRTOS/Source/portable/MemMang/heap_4.c
+#     Middleware/FreeRTOS/Source/tasks.c
+#     Middleware/FreeRTOS/Source/queue.c
+#     Middleware/FreeRTOS/Source/list.c
+#     Middleware/FreeRTOS/Source/portable/GCC/ARM_CM3/port.c
+#     Middleware/FreeRTOS/Source/portable/MemMang/heap_4.c
 # )
 
 # 需要 LVGL 时取消注释
-# file(GLOB_RECURSE LVGL_SRC Middlewares/Third_Party/lvgl/src/*.c)
+# file(GLOB_RECURSE LVGL_SRC Middleware/lvgl/src/*.c)
 # list(APPEND APP_SRC ${LVGL_SRC})
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
@@ -39,12 +40,13 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     Core/Inc
     App
     BSP
+    Components
     Drivers/CMSIS/Include
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/STM32F1xx_HAL_Driver/Inc
-    # Middlewares/Third_Party/FreeRTOS/Source/include
-    # Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM3
-    # Middlewares/Third_Party/lvgl
+    # Middleware/FreeRTOS/Source/include
+    # Middleware/FreeRTOS/Source/portable/GCC/ARM_CM3
+    # Middleware/lvgl
 )
 
 target_compile_definitions(${PROJECT_NAME}.elf PRIVATE

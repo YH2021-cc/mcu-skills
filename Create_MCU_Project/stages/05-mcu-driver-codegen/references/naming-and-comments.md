@@ -66,7 +66,7 @@ typedef enum {
 
 | 类别 | 规则 | 示例 |
 | --- | --- | --- |
-| 对外 API | `<模块>_<对象>_<动作>`（对象在动作前） | `bms_cell_voltage_get()`、`oled_screen_clear()`、`dht11_temp_humi_read()` |
+| 对外 API | `<模块>_<对象>_<动作>`（对象在动作前） | `bms_cell_voltage_get()`、`oled_screen_clear()`、`dht11_read()` |
 | App 服务 API | `app_<对象>_<动作>` | `app_tem_get()`、`app_humi_get()`、`app_status_set_fault()` |
 | 初始化 | `<模块>_init()`（对象可省略） | `dht11_init()`、`app_tem_hum_init()` |
 | 静态函数 | `prv_<对象>_<动作>` | `prv_speed_get()`、`prv_wait_ready()` |
@@ -79,12 +79,12 @@ typedef enum {
 1. **文件头（Doxygen）**
 ```c
 /**
- * @file    bsp_dht11.c
- * @brief   DHT11 温湿度传感器驱动（单总线）
+ * @file    dht11.c
+ * @brief   DHT11 温湿度传感器驱动（Components 层）
  * @author  <作者>
  * @date    2026-03-01
  * @version 1.0.0
- * @note    基于 STM32F103 HAL 库；引脚见 BSP/bsp_pin_map.h
+ * @note    基于 STM32F103 HAL 库；通过 bsp_gpio/bsp_delay_us 访问硬件
  */
 ```
 
@@ -96,7 +96,7 @@ typedef enum {
  * @retval BSP_OK 成功；BSP_ERR_TIMEOUT 无响应
  * @note   两次读取间隔需 ≥1s
  */
-bsp_status_t dht11_temp_humi_read(struct dht11_data *p_out);
+bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 ```
 
 3. **结构体/枚举（@brief + 成员行尾）**
@@ -128,46 +128,87 @@ uint8_t ret;                      /* 函数返回值 */
 /* ==================== 私有函数 ==================== */
 ```
 
-## 六、完整示例
+## 六、完整示例（Components 层 C 面向对象）
 
 ```c
-/* bsp_dht11.h */
-#ifndef BSP_DHT11_H
-#define BSP_DHT11_H
+/* Components/dht11/dht11.h */
+#ifndef DHT11_H
+#define DHT11_H
 
 #include <stdint.h>
 #include "bsp_common.h"
+#include "bsp_gpio.h"
 
-/* DHT11 采样数据 */
+/* 实例配置（static const，放 Flash） */
+struct dht11_cfg {
+    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP */
+    uint32_t timeout_ms;    /* 单次读取超时，单位 ms */
+};
+
+/* 采样数据 */
 struct dht11_data {
     float temp_c;      /* 温度，单位℃ */
     float humi_pct;    /* 湿度，单位%RH */
     uint32_t tick_ms;  /* 采样时间戳，单位 ms */
 };
 
-bsp_status_t dht11_init(void);
-bsp_status_t dht11_temp_humi_read(struct dht11_data *p_out);
+/* 实例状态（放 RAM） */
+struct dht11_state {
+    uint8_t is_ready;        /* 1=初始化完成 */
+    uint32_t last_read_ms;   /* 上次读取时刻 */
+    uint16_t err_count;      /* 连续错误计数 */
+};
 
-#endif /* BSP_DHT11_H */
+struct dht11_dev;
+
+/* 操作虚表（static const） */
+struct dht11_ops {
+    bsp_status_t (*init)(struct dht11_dev *p_self);
+    bsp_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
+};
+
+/* 实例 */
+struct dht11_dev {
+    const struct dht11_ops *ops_ptr;   /* 虚表 */
+    const struct dht11_cfg *cfg_ptr;   /* 配置 */
+    struct dht11_state state;          /* 状态 */
+};
+
+bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg);
+bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+
+#endif /* DHT11_H */
 ```
 
 ```c
-/* bsp_dht11.c */
-static uint8_t s_is_ready = 0;     /* 1=初始化完成 */
-static uint32_t s_last_read_ms;    /* 上次读取时刻 */
+/* Components/dht11/dht11.c */
+static bsp_status_t prv_dht11_init(struct dht11_dev *p_self);
+static bsp_status_t prv_dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 
-static bsp_status_t prv_wait_ready(uint32_t timeout_ms)   /* 等待器件响应 */
-{
-    /* ... */
-}
+static const struct dht11_ops s_dht11_ops = {
+    .init = prv_dht11_init,
+    .read = prv_dht11_read,
+};
 
-bsp_status_t dht11_temp_humi_read(struct dht11_data *p_out)
+bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
 {
-    uint8_t i;                     /* 位计数 */
-    if (p_out == 0 || s_is_ready == 0) {
+    if (p_self == 0 || p_cfg == 0) {
         return BSP_ERR_PARAM;
     }
-    /* ... */
+    p_self->ops_ptr = &s_dht11_ops;
+    p_self->cfg_ptr = p_cfg;
+    p_self->state.is_ready = 0U;
+    p_self->state.last_read_ms = 0U;
+    p_self->state.err_count = 0U;
+    return p_self->ops_ptr->init(p_self);
+}
+
+bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out)
+{
+    if (p_self == 0 || p_self->ops_ptr == 0 || p_self->cfg_ptr == 0) {
+        return BSP_ERR_PARAM;
+    }
+    return p_self->ops_ptr->read(p_self, p_out);
 }
 ```
 

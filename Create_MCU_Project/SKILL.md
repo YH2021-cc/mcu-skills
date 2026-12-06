@@ -1,6 +1,6 @@
 ---
 name: create-mcu-project
-description: MCU 项目一条龙（Create_MCU_Project）。当用户要"从想法到代码"完整开发一个单片机项目（STM32/51/Arduino 等），或希望一次跑完"需求分析 → 硬件选型 → 功能拆解 → 硬件搭建 → 驱动代码生成"时使用。本 skill 内嵌 5 个阶段（stages/ 下各有一份完整 SKILL.md 与配套 references/assets），按顺序读取并执行，逐份产出：需求功能清单 → 硬件选型清单 → 功能拆解文档 → 硬件搭建文档 → BSP/App 代码与工程配置。安装本 skill 即包含全部阶段，无需单独安装五个子 skill；每个阶段仍严格按它自己的 SKILL.md 执行。支持完整链路，也支持只跑其中某一阶段。
+description: MCU 项目一条龙（Create_MCU_Project）。当用户要"从想法到代码"完整开发一个单片机项目（STM32/51/Arduino 等），或希望一次跑完"需求分析 → 硬件选型 → 功能拆解 → 硬件搭建 → 驱动代码生成"时使用。本 skill 内嵌 5 个阶段（stages/ 下各有一份完整 SKILL.md 与配套 references/assets），按顺序读取并执行，逐份产出：需求功能清单 → 硬件选型清单 → 功能拆解文档 → 硬件搭建文档 → Components/BSP/App 代码与工程配置。安装本 skill 即包含全部阶段，无需单独安装五个子 skill；每个阶段仍严格按它自己的 SKILL.md 执行。支持完整链路，也支持只跑其中某一阶段。
 allowed-tools: 
 disable: false
 disable-model-invocation: false
@@ -28,7 +28,7 @@ disable-model-invocation: false
 ④ 硬件搭建 ──── 硬件搭建文档.md
   │
   ▼
-⑤ 驱动生成 ──── BSP/ + App/ + 工程配置
+⑤ 驱动生成 ──── Components/ + BSP/ + App/ + 工程配置
 ```
 
 **为什么只装一个**：五个阶段以资源形式内嵌在 `stages/`，由本 skill 依次读取并执行；不需要在 DSH 里单独安装五个子 skill，版本也天然一致。
@@ -89,7 +89,7 @@ Create_MCU_Project/
 | ② 硬件选型 | `stages/02-mcu-hardware-selection/SKILL.md` | 需求功能清单 | `<系统>硬件选型清单.md`（含 BOM 核验列与来源） | 主控平台、面包板/PCB、关键器件核验状态 |
 | ③ 功能拆解 | `stages/03-mcu-functional-decomposition/SKILL.md` | 需求清单 + 选型清单 | `<系统>功能拆解文档.md` | 模块映射表、模块编号 |
 | ④ 硬件搭建 | `stages/04-mcu-hardware-building/SKILL.md` | 选型清单（必需）+ 拆解文档（推荐） | `<系统>硬件搭建文档.md`（含引脚核验记录） | 引脚库存表、引脚表、引脚核验状态、冲突结论 |
-| ⑤ 驱动生成 | `stages/05-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 | `BSP/`、`App/`、`UI/`、工程配置 | 工程约定书、UI 来源 |
+| ⑤ 驱动生成 | `stages/05-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 | `Components/`、`BSP/`、`App/`、`UI/`、工程配置、`Docs/memory-budget.md` | 工程约定书、内存预估、硬件延时方案、UI 来源 |
 
 详细字段与交接规则见 `references/stage-contract.md`。
 
@@ -129,7 +129,7 @@ Create_MCU_Project/
 1. 读 `stages/05-mcu-driver-codegen/SKILL.md`
 2. 把拆解文档 + 搭建文档 + 选型清单路径交给它
 3. 按它的流程先问构建/RTOS/GUI/UI 来源，输出约定书，再生成代码
-4. 产出 `BSP/`、`App/`、`UI/`、`CMakeLists.txt` 或 Keil 说明
+4. 产出 `Components/`、`BSP/`、`App/`、`UI/`、`CMakeLists.txt` 或 Keil 说明、`Docs/memory-budget.md`
 5. 更新 runbook
 
 ### 第 6 步：总检与交付
@@ -152,7 +152,7 @@ Create_MCU_Project/
 | 硬件选型清单 | `<系统>硬件选型清单.md` |
 | 功能拆解文档 | `<系统>功能拆解文档.md` |
 | 硬件搭建文档 | `<系统>硬件搭建文档.md` |
-| 驱动代码/工程 | `BSP/`、`App/`、`UI/`、`CMakeLists.txt` |
+| 驱动代码/工程 | `Components/`、`BSP/`、`App/`、`UI/`、`CMakeLists.txt`、`Docs/memory-budget.md` |
 
 最后给用户：5 份产物路径 + 一句话链路总结 + 下一步建议。
 
