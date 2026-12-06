@@ -86,7 +86,7 @@ Create_MCU_Project/
 | 阶段 | 读取 | 必需输入 | 产出 | 用户确认点 |
 | --- | --- | --- | --- | --- |
 | ① 需求分析 | `stages/01-mcu-requirement-analysis/SKILL.md` | 用户想法/描述 | `<系统>需求功能清单.md` | 需求模糊/详细分支、是否继续扩展、最终范围 |
-| ② 硬件选型 | `stages/02-mcu-hardware-selection/SKILL.md` | 需求功能清单 | `<系统>硬件选型清单.md` | 主控平台、面包板/PCB |
+| ② 硬件选型 | `stages/02-mcu-hardware-selection/SKILL.md` | 需求功能清单 | `<系统>硬件选型清单.md`（含 BOM 核验列与来源） | 主控平台、面包板/PCB、关键器件核验状态 |
 | ③ 功能拆解 | `stages/03-mcu-functional-decomposition/SKILL.md` | 需求清单 + 选型清单 | `<系统>功能拆解文档.md` | 模块映射表、模块编号 |
 | ④ 硬件搭建 | `stages/04-mcu-hardware-building/SKILL.md` | 选型清单（必需）+ 拆解文档（推荐） | `<系统>硬件搭建文档.md` | 引脚库存表、引脚表、冲突结论 |
 | ⑤ 驱动生成 | `stages/05-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 | `BSP/`、`App/`、`UI/`、工程配置 | 工程约定书、UI 来源 |
