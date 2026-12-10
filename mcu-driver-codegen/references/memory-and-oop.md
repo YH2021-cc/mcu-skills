@@ -45,11 +45,14 @@
 
 **做法**：结构体 + 函数指针虚表 + 实例，全部 C 语言，不用 C++。
 
+> 引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；**禁止 `bsp_gpio_t` 结构体**；BSP GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。
+
 ```c
 /* 配置（通常 static const，放 Flash） */
 struct dht11_cfg {
-    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP/bsp_pin_map.h */
-    uint32_t timeout_ms;    /* 超时，单位 ms */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP */
+    uint16_t data_pin;             /* 数据脚引脚，来自 BSP */
+    uint32_t timeout_ms;           /* 超时，单位 ms */
 };
 
 /* 实例状态（放 RAM） */
@@ -85,11 +88,13 @@ static struct dht11_dev s_dht11_room;   /* 室内 */
 static struct dht11_dev s_dht11_out;    /* 室外 */
 
 static const struct dht11_cfg s_cfg_room = {
-    .data_gpio = DHT11_ROOM_GPIO,       /* BSP 引脚描述 */
+    .data_port_ptr = DHT11_ROOM_GPIO_PORT,
+    .data_pin = DHT11_ROOM_GPIO_PIN,
     .timeout_ms = 10,
 };
 static const struct dht11_cfg s_cfg_out = {
-    .data_gpio = DHT11_OUT_GPIO,
+    .data_port_ptr = DHT11_OUT_GPIO_PORT,
+    .data_pin = DHT11_OUT_GPIO_PIN,
     .timeout_ms = 10,
 };
 

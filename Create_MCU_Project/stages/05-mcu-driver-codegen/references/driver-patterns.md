@@ -2,14 +2,16 @@
 
 > 器件驱动放 `Components/<器件>/`；用 C 结构体 + 函数指针实现"对象"，不依赖 C++。
 > 硬件访问只通过 BSP；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
+> **引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；禁止 `bsp_gpio_t` 结构体；BSP GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。**
 
 ## 一、标准骨架（实例 + 虚表 + 配置 + 状态）
 
 ```c
 /* Components/dht11/dht11.h */
 struct dht11_cfg {
-    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP/bsp_pin_map.h */
-    uint32_t timeout_ms;    /* 单次等待超时，单位 ms */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP/bsp_pin_map.h */
+    uint16_t data_pin;             /* 数据脚引脚，来自 BSP/bsp_pin_map.h */
+    uint32_t timeout_ms;           /* 单次等待超时，单位 ms */
 };
 
 struct dht11_data {
@@ -80,11 +82,13 @@ static struct dht11_dev s_dht11_room;   /* 室内实例 */
 static struct dht11_dev s_dht11_out;    /* 室外实例 */
 
 static const struct dht11_cfg s_cfg_room = {
-    .data_gpio = DHT11_ROOM_GPIO,       /* BSP 引脚描述 */
+    .data_port_ptr = DHT11_ROOM_GPIO_PORT,
+    .data_pin = DHT11_ROOM_GPIO_PIN,
     .timeout_ms = 10U,
 };
 static const struct dht11_cfg s_cfg_out = {
-    .data_gpio = DHT11_OUT_GPIO,
+    .data_port_ptr = DHT11_OUT_GPIO_PORT,
+    .data_pin = DHT11_OUT_GPIO_PIN,
     .timeout_ms = 10U,
 };
 
@@ -157,7 +161,7 @@ typedef enum {
 
 | 配置 | 放哪 |
 | --- | --- |
-| 引脚描述 | `BSP/bsp_pin_map.h`（如 `DHT11_ROOM_GPIO`） |
+| 引脚别名 | `BSP/bsp_pin_map.h`（如 `DHT11_ROOM_GPIO_PORT` + `DHT11_ROOM_GPIO_PIN`） |
 | 总线/超时默认值 | `BSP/bsp_config.h` |
 | 实例配置 | App 服务里的 `static const struct xxx_cfg` |
 | 业务参数 | `App/app_config.h` |
@@ -166,6 +170,7 @@ typedef enum {
 
 - [ ] 器件驱动在 `Components/<器件>/`，不在 BSP
 - [ ] 使用 dev/ops/cfg/state，可多实例
+- [ ] 引脚用 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个别名，没有 `bsp_gpio_t`
 - [ ] 硬件访问只通过 BSP，无直接寄存器
 - [ ] 位时序用 `bsp_delay_us()`，无软件空循环
 - [ ] 所有等待有超时

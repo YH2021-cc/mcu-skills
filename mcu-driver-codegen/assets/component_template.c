@@ -5,6 +5,7 @@
  */
 #include "component_template.h"
 #include "bsp_delay.h"
+#include "bsp_gpio.h"
 
 /* ==================== 私有函数声明 ==================== */
 static bsp_status_t prv_component_init(struct component_dev *p_self);
@@ -24,7 +25,7 @@ static bsp_status_t prv_component_init(struct component_dev *p_self)
        2. 上电稳定延时（硬件延时）
        3. 自检/读 ID
        4. 置就绪 */
-    bsp_gpio_init_output(p_self->cfg_ptr->data_gpio, 1U);   /* 1=开漏 */
+    bsp_gpio_init_output_od(p_self->cfg_ptr->data_port_ptr, p_self->cfg_ptr->data_pin);
     bsp_delay_ms(1000U);
     p_self->state.is_ready = 1U;
     return BSP_OK;

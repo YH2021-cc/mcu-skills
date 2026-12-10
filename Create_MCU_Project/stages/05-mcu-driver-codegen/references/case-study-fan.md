@@ -29,9 +29,9 @@ GUI：无
 
 ```
 Core/main.c              → 调用 app_main_init(); while(1) app_main_poll();
-BSP/bsp_pin_map.h        → 引脚宏 + bsp_gpio_t 描述（仅 BSP/Components 使用）
+BSP/bsp_pin_map.h        → 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
 BSP/bsp_config.h         → 总线/超时等板级参数
-BSP/bsp_gpio.c/h         → GPIO 抽象（bsp_gpio_t 读写/初始化）
+BSP/bsp_gpio.c/h         → GPIO 抽象（port/pin 参数）
 BSP/bsp_delay.c/h        → 硬件延时（DWT/TIM/SysTick）
 BSP/bsp_usart.c/h        → USART1 调试打印
 BSP/bsp_i2c.c/h          → 软件 I2C（OLED），含总线锁
@@ -85,8 +85,9 @@ App/app_main.c           → 只编排 App 服务，不直接调 BSP/Components
 
 ```c
 struct dht11_cfg {
-    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP */
-    uint32_t timeout_ms;    /* 单次读取超时，单位 ms */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP */
+    uint16_t data_pin;             /* 数据脚引脚，来自 BSP */
+    uint32_t timeout_ms;           /* 单次读取超时，单位 ms */
 };
 
 struct dht11_state {
@@ -111,7 +112,8 @@ bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 /* 换 DHT11 -> SHT30 只改 Components/<器件> + 本文件 */
 static struct dht11_dev s_dht11;   /* 温湿度实例 */
 static const struct dht11_cfg s_dht11_cfg = {
-    .data_gpio = DHT11_DATA_GPIO,  /* BSP 引脚描述 */
+    .data_port_ptr = DHT11_DATA_GPIO_PORT,
+    .data_pin = DHT11_DATA_GPIO_PIN,
     .timeout_ms = 10U,
 };
 static struct app_tem_hum_data s_data;   /* 最近一次采样缓存 */

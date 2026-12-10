@@ -54,11 +54,11 @@ UI（LVGL 界面）：调 App 接口，不碰硬件
 │   ├── CMSIS/
 │   └── STM32F1xx_HAL_Driver/     # 或 StdPeriph 的 Libraries/
 ├── BSP/                          # 板级支持（与板子强相关）
-│   ├── bsp_pin_map.h             # 所有引脚宏 + bsp_gpio_t 描述
+│   ├── bsp_pin_map.h             # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
 │   ├── bsp_config.h              # 总线/地址/时序/超时/时钟
 │   ├── bsp_board.c/h             # 板级初始化：统一调 MX_*（CubeMX 方法1）
 │   ├── bsp_common.h              # bsp_status_t 错误码
-│   ├── bsp_gpio.c/h              # GPIO 抽象（bsp_gpio_t + 读写/初始化）
+│   ├── bsp_gpio.c/h              # GPIO 抽象（port/pin 参数，不用结构体）
 │   ├── bsp_delay.c/h             # 硬件延时（DWT/TIM/SysTick，禁止软件延时）
 │   ├── bsp_usart.c/h             # 调试串口
 │   ├── bsp_i2c.c/h               # 软件/硬件 I2C 总线（含锁）
@@ -184,7 +184,7 @@ LVGL 的 `lv_conf.h` 放在 `Middleware/lvgl/` 或 `Config/`，**只维护一份
 
 | 配置 | 放哪 | 例子 |
 | --- | --- | --- |
-| 引脚宏 / 引脚描述 | `BSP/bsp_pin_map.h` | `DHT11_DATA_GPIO`、`bsp_gpio_t` |
+| 引脚别名 / 描述 | `BSP/bsp_pin_map.h` | `DHT11_DATA_GPIO_PORT`、`DHT11_DATA_GPIO_PIN` |
 | 总线/地址/时序/超时 | `BSP/bsp_config.h` | `I2C_TIMEOUT_MS`、`DHT11_TIMEOUT_MS` |
 | 业务参数 | `App/app_config.h` | `TEMP_TARGET_C`、`SAMPLE_PERIOD_MS` |
 | 器件实例配置 | App 服务里的 `static const struct xxx_cfg`（引脚来自 BSP） | 两路 DHT11 的不同引脚 |
@@ -192,7 +192,7 @@ LVGL 的 `lv_conf.h` 放在 `Middleware/lvgl/` 或 `Config/`，**只维护一份
 | GUI 配置 | `Middleware/lvgl/lv_conf.h` | 色深、显存、字体 |
 | 内存预算 | `Docs/memory-budget.md` | Flash/RAM/栈/堆/缓冲 |
 
-**禁止**：引脚宏散落到 App/Components（应由 BSP 定义、用 `bsp_gpio_t` 引用）；Components 直接写死端口；BSP 写器件协议；Middleware 写业务。
+**禁止**：引脚别名散落到 App/Components（应由 BSP 定义，用 `_GPIO_PORT` / `_GPIO_PIN` 传参）；用 `bsp_gpio_t` 结构体打包引脚；Components 直接写死端口；BSP 写器件协议；Middleware 写业务。
 
 ## 五、文件职责
 
@@ -211,7 +211,7 @@ LVGL 的 `lv_conf.h` 放在 `Middleware/lvgl/` 或 `Config/`，**只维护一份
 - 一类器件一个目录：`Components/<器件>/<器件>.c/h`
 - 驱动用 C 面向对象：`struct <器件>_dev`（实例）+ `struct <器件>_ops`（虚表）+ `struct <器件>_cfg`（配置）+ `struct <器件>_state`（状态）
 - 支持多实例：同一器件可创建多个 `struct <器件>_dev`，配置不同（引脚/地址/超时）
-- 通过 BSP 接口访问硬件（`bsp_i2c_*`、`bsp_gpio_*`、`bsp_delay_us`），不直接写寄存器
+- 通过 BSP 接口访问硬件（`bsp_i2c_*`、`bsp_gpio_*(port, pin)`、`bsp_delay_us`），不直接写寄存器
 - 不依赖 App/UI/Middleware；不写业务逻辑
 
 ## 六、依赖方向检查

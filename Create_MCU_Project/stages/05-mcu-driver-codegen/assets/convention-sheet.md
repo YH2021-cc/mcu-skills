@@ -59,15 +59,15 @@
 
 | 文件 | 放什么 | 谁能用 |
 | --- | --- | --- |
-| `BSP/bsp_pin_map.h` | 引脚宏 + `bsp_gpio_t` 描述 | BSP 定义；Components/App 通过 `bsp_gpio_t` 使用，不直接写端口 |
+| `BSP/bsp_pin_map.h` | 引脚别名 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` | BSP 定义；Components/App 用 PORT/PIN 传参，不直接写端口 |
 | `BSP/bsp_config.h` | 总线实例、地址、时序、超时、时钟 | BSP/Components |
 | `App/app_config.h` | 业务参数（阈值、采样周期、默认模式） | App |
-| App 服务的 `static const struct <器件>_cfg` | 器件实例配置（引脚来自 BSP） | App |
+| App 服务的 `static const struct <器件>_cfg` | 器件实例配置（`xxx_port_ptr` + `xxx_pin`，来自 BSP） | App |
 | `Middleware/FreeRTOS/FreeRTOSConfig.h` | 堆、tick、优先级 | Middleware |
 | `Middleware/lvgl/lv_conf.h` | 色深、显存、字体 | Middleware |
 | `Docs/memory-budget.md` | Flash/RAM/栈/堆/实例预算 | 全体 |
 
-**禁止**：app_main 直接 include `bsp_*.h`/`<器件>.h` 或调 BSP/Components；App 层直接操作 GPIO/散落引脚宏（实例配置可用 `bsp_gpio_t`）；Components 定义引脚宏或写业务；BSP 写器件协议；Middleware 写业务。
+**禁止**：app_main 直接 include `bsp_*.h`/`<器件>.h` 或调 BSP/Components；App 层直接操作 GPIO/散落引脚宏（实例配置用 `_GPIO_PORT`/`_GPIO_PIN` 除外）；把引脚打包成 `bsp_gpio_t` 结构体；Components 定义引脚宏或写业务；BSP 写器件协议；Middleware 写业务。
 
 ### 内存与延时
 
@@ -75,6 +75,7 @@
 - 内存足够 → C 面向对象（dev/ops/cfg/state + 多实例）；**只用 C，禁止 C++**
 - 裸机禁止 `malloc/free`；RTOS 优先静态创建
 - 延时必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
+- GPIO 接口参数必须是 `(GPIO_TypeDef *p_port, uint16_t pin)`；禁止 `bsp_gpio_t` 结构体
 
 ## 六、构建集成
 
@@ -93,7 +94,7 @@
 | 1 | Components/<器件>/<器件>.c/h | 器件驱动（dev/ops/cfg/state） |
 | 2 | BSP/bsp_gpio.c/h | GPIO 抽象 |
 | 3 | BSP/bsp_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
-| 4 | BSP/bsp_pin_map.h | 引脚宏 + bsp_gpio_t |
+| 4 | BSP/bsp_pin_map.h | 引脚别名（PORT/PIN） |
 | 5 | BSP/bsp_config.h | 总线/超时配置 |
 | 6 | app_main.c | 业务入口 |
 | 7 | app_config.h | 业务参数 |

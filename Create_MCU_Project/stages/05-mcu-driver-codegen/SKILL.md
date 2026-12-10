@@ -59,6 +59,7 @@ disable-model-invocation: false
 18. **硬件延时**：`bsp_delay_us()` 必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
 19. **先估内存再写**：写代码前出 `Docs/memory-budget.md`；RAM ≤70%、Flash ≤80%，不够先砍功能/换型号
 20. **C 面向对象**：内存足够时用 `dev/ops/cfg/state` + 多实例；**只能用 C，禁止 C++**；裸机禁止 `malloc/free`
+21. **引脚别名必须 PORT/PIN 分开**：`#define <名>_GPIO_PORT GPIOx` + `#define <名>_GPIO_PIN GPIO_PIN_n`（CubeMX 风格）；**禁止把端口/引脚打包成 `bsp_gpio_t` 结构体**；BSP GPIO 接口参数用 `(GPIO_TypeDef *p_port, uint16_t pin)`；组件配置用 `xxx_port_ptr` + `xxx_pin`
 
 ## 工作流程：驱动代码生成七步法
 
@@ -146,10 +147,10 @@ disable-model-invocation: false
 按约定书生成：
 
 - 目录：`BSP/ Components/ App/ UI/ Middleware/ Core/ Config/ Docs/`
-- `BSP/bsp_pin_map.h`：**所有引脚宏与 `bsp_gpio_t` 描述**，只允许 BSP/Components/App 实现文件使用
+- `BSP/bsp_pin_map.h`：**所有引脚别名（`<名>_GPIO_PORT` / `<名>_GPIO_PIN`）**，只允许 BSP/Components/App 实现文件使用
 - `BSP/bsp_config.h`：总线实例、地址、时序、超时、时钟等板级配置
 - `BSP/bsp_delay.c/h`：硬件延时（DWT/TIM/SysTick），**禁止软件空循环**
-- `BSP/bsp_gpio.c/h`：GPIO 抽象（`bsp_gpio_t` + 读写/初始化）
+- `BSP/bsp_gpio.c/h`：GPIO 抽象（`GPIO_TypeDef *p_port, uint16_t pin` 参数）
 - `Components/<器件>/<器件>.c/h`：器件驱动（C 面向对象，可多实例）
 - `Middleware/`：FreeRTOS、LVGL 等第三方库，只放库与移植/配置
 - `App/app_config.h`：**只放业务参数**（阈值、采样周期、默认模式），不放引脚
@@ -191,7 +192,7 @@ typedef enum {
 } bsp_status_t;
 ```
 
-5. 引脚从 `BSP/bsp_pin_map.h` 的 `bsp_gpio_t` 描述取，不写死在函数里；`app_main` 不出现任何引脚宏
+5. 引脚从 `BSP/bsp_pin_map.h` 的 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 别名取，不写死在函数里；`app_main` 不出现任何引脚宏
 6. 时序敏感模块（DHT11/DS18B20/超声波）必须用 `bsp_delay_us()`（DWT/TIM/SysTick）；**禁止软件空循环延时**
 7. **状态封装**：禁止新增 `extern` 全局变量；状态放实例 `struct <器件>_state` 或文件内 `static`，外部只能通过函数访问
 8. RTOS 下：
@@ -279,6 +280,8 @@ typedef enum {
 □ 共享总线有互斥（RTOS）
 □ 中断里只用 FromISR API
 □ 配置分层正确：引脚在 BSP/bsp_pin_map.h，业务参数在 App/app_config.h
+□ 引脚别名是 `<名>_GPIO_PORT` + `<名>_GPIO_PIN` 两个宏，没有 `bsp_gpio_t` 结构体
+□ `bsp_gpio_*` 参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`；组件 cfg 用 `xxx_port_ptr` + `xxx_pin`
 □ app_main 只 include app_*.h，没有 bsp_*.h / <器件>.h / GPIO 调用
 □ 其他 App 文件如需直接封装器件，可 include Components 公开头（如 app_tem_hum.c → dht11.h）
 □ 内存预算已填，.map 不超 RAM 70% / Flash 80%
@@ -335,11 +338,11 @@ typedef enum {
 │   └── system_stm32f1xx.c
 ├── Drivers/                    # CMSIS + HAL/StdPeriph（不动）
 ├── BSP/                        # 板级支持（引脚/总线/延时/板载小件）
-│   ├── bsp_pin_map.h           # 引脚宏 + bsp_gpio_t 描述
+│   ├── bsp_pin_map.h           # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
 │   ├── bsp_config.h            # 总线/地址/时序/超时/时钟配置
 │   ├── bsp_board.c/h           # 板级初始化：统一调 MX_*（CubeMX 方法1）
 │   ├── bsp_common.h            # bsp_status_t 错误码
-│   ├── bsp_gpio.c/h            # GPIO 抽象（bsp_gpio_t + 读写/初始化）
+│   ├── bsp_gpio.c/h            # GPIO 抽象（port/pin 参数）
 │   ├── bsp_delay.c/h           # 硬件延时（DWT/TIM/SysTick）
 │   ├── bsp_usart.c/h           # 调试串口
 │   ├── bsp_i2c.c/h             # 软件/硬件 I2C 总线
@@ -641,7 +644,9 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - 注释只写"初始化"三个字
 - 用 `typedef struct { ... } xxx_t;` 给结构体取别名（要求直接用 `struct xxx`）
 - 新增 `extern` 全局变量让别的模块直接访问
-- App 层直接操作 GPIO，或把引脚宏散落到业务逻辑（实例配置引用 `bsp_gpio_t` 除外）
+- App 层直接操作 GPIO，或把引脚宏散落到业务逻辑（实例配置通过 `_GPIO_PORT` / `_GPIO_PIN` 传参除外）
+- 把引脚打包成 `bsp_gpio_t` 结构体，或 BSP GPIO 接口用结构体传参（应用 `(port, pin)`）
+- 引脚别名只写一个 `{ GPIOx, GPIO_PIN_n }` 复合宏（应拆成 `_GPIO_PORT` + `_GPIO_PIN`）
 - `app_main` 直接 include `bsp_*.h`/`<器件>.h` 或调用 `dht11_*`/`bsp_*`（应先经 App 业务文件）
 - 把引脚定义放进 `App/app_config.h`（应在 `BSP/bsp_pin_map.h`）
 - 把器件驱动（DHT11/BH1750/OLED）放进 BSP（应在 `Components/<器件>/`）

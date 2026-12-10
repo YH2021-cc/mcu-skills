@@ -6,6 +6,7 @@
 - `_t` **只用于 typedef 的类型名**，绝不用于变量名
 - **结构体不用 typedef 取别名**，直接写 `struct xxx`
 - 所有变量、结构体成员都要有**行尾注释**说明作用
+- 引脚别名必须是 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；BSP GPIO 接口用 `(GPIO_TypeDef *p_port, uint16_t pin)`；**禁止 `bsp_gpio_t` 结构体**
 
 ## 二、变量与指针
 
@@ -137,12 +138,13 @@ uint8_t ret;                      /* 函数返回值 */
 
 #include <stdint.h>
 #include "bsp_common.h"
-#include "bsp_gpio.h"
+#include "bsp_pin_map.h"
 
 /* 实例配置（static const，放 Flash） */
 struct dht11_cfg {
-    bsp_gpio_t data_gpio;   /* 数据脚，来自 BSP */
-    uint32_t timeout_ms;    /* 单次读取超时，单位 ms */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP */
+    uint16_t data_pin;             /* 数据脚引脚，来自 BSP */
+    uint32_t timeout_ms;           /* 单次读取超时，单位 ms */
 };
 
 /* 采样数据 */

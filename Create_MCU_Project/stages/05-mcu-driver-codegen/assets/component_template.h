@@ -8,15 +8,16 @@
 
 #include <stdint.h>
 #include "bsp_common.h"   /* bsp_status_t */
-#include "bsp_gpio.h"     /* bsp_gpio_t */
+#include "bsp_pin_map.h"  /* GPIO_TypeDef + PORT/PIN 别名 */
 
 /* ==================== 配置（static const，放 Flash） ==================== */
 /**
  * @brief [器件] 实例配置
  */
 struct component_cfg {
-    bsp_gpio_t data_gpio;   /* 数据脚（来自 BSP） */
-    uint32_t timeout_ms;    /* 单次等待超时，单位 ms */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口（来自 BSP） */
+    uint16_t data_pin;             /* 数据脚引脚（来自 BSP） */
+    uint32_t timeout_ms;           /* 单次等待超时，单位 ms */
 };
 
 /* ==================== 数据 ==================== */
