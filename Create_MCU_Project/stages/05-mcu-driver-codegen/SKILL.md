@@ -293,7 +293,7 @@ typedef enum {
 
 **CMake**：给根 `CMakeLists.txt` + 模块源文件列表 + include 路径 + defines；**每模块独立 `target_sources` 或 `add_library(<module> OBJECT ...)`**，便于裁剪；确认工具链文件与链接脚本。
 
-**Keil**：给分组（App/Driver/Port/UI/Drivers/Middleware；默认加 `Port/port_<dev>.c`）、include 路径（含 `Driver`、`Port`）、宏定义（`USE_HAL_DRIVER`、`STM32F103xB`）、C99、MicroLIB；**每模块一个分组**，移除分组即可裁剪。
+**Keil**：分组（`Application`=Core/启动、`App`=业务、`Driver`、`Port`、`UI`、`Drivers`、`Middleware`；默认加 `Port/port_<dev>.c`）、include 路径（含 `Driver`、`Port`）、宏定义（`USE_HAL_DRIVER`、`STM32F103xB`）、C99、MicroLIB；**每模块一个分组**，移除分组即可裁剪。
 
 **可裁剪检查**：注释掉某模块 `.c`，只留桩，确认工程仍能链接；做不到就说明边界没切干净。
 

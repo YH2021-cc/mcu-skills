@@ -47,11 +47,20 @@ baremetal-layered/
 └── .vscode/                   # 仅辅助
 ```
 
-Keil 分组也按这个结构：
+Keil 分组实际是：
 
 ```
-App / Middleware / Port / Drivers / Application
+Application/MDK-ARM          # 启动文件、MDK 相关
+Application/User/Core        # CubeMX 生成的 Core：main.c / gpio.c / tim.c / it.c
+App                          # 业务层：app.c / app_key / app_led / app_shell
+Middleware                   # notify / soft_timer / shell
+Port                         # port.c / port_led.c / port_key.c / port_tick.c / port_uart.c
+Drivers/STM32F1xx_HAL_Driver # HAL 驱动
+Drivers/CMSIS                # CMSIS
 ```
+
+> 注意：`Application` 是 **CubeMX 自动生成的工程分组**，放启动文件和 `Core/`，**不是**业务层 `App/`。
+> 业务层是单独的 `App` 分组；不要因为名字里都有 “App” 就混在一起。
 
 - `Driver/` 只有 `.h`，所以 Keil 不需要单独源文件组
 - `Port/` 放所有 `.c` 实现
@@ -314,7 +323,7 @@ int main(void)
 - [x] SysTick 只计数，业务回主循环
 - [x] Middleware 独立（notify/soft_timer/shell）
 - [x] `main.c` 极简
-- [x] Keil 分组按 App/Middleware/Port/Drivers 划分
+- [x] Keil 分组按 `Application`（启动/Core）、`App`（业务）、`Middleware`、`Port`、`Drivers` 划分
 - [x] `Driver/` 只有接口 `.h`；`Drivers/` 才是厂商库
 
 ## 八、落地到新项目时
