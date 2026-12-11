@@ -3,6 +3,7 @@
 > 器件驱动放 `Components/<器件>/`；用 C 结构体 + 函数指针实现"对象"，不依赖 C++。
 > 硬件访问只通过 BSP；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
 > **引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；禁止 `bsp_gpio_t` 结构体；BSP GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。**
+> 本节是**合并模式**（Driver+Port 合一，cfg 带 port/pin）；多板/多实现/需桩测试时用**分离模式**（见 `driver-port-split.md`：`drv_<dev>.h` 不碰 HAL/引脚 + `BSP/port_<dev>.c`）。
 
 ## 一、标准骨架（实例 + 虚表 + 配置 + 状态）
 
@@ -163,11 +164,45 @@ typedef enum {
 | --- | --- |
 | 引脚别名 | `BSP/bsp_pin_map.h`（如 `DHT11_ROOM_GPIO_PORT` + `DHT11_ROOM_GPIO_PIN`） |
 | 总线/超时默认值 | `BSP/bsp_config.h` |
-| 实例配置 | App 服务里的 `static const struct xxx_cfg` |
+| 实例配置（合并） | App 服务里的 `static const struct xxx_cfg` |
+| 实例配置（分离） | `BSP/port_<dev>.c` 的静态实例/创建参数；`drv_<dev>.h` 不出现引脚 |
 | 业务参数 | `App/app_config.h` |
 
-## 十、自检
+## 十、合并模式 vs 分离模式
 
+| | 合并模式 | 分离模式 |
+| --- | --- | --- |
+| 文件 | `Components/<dev>/<dev>.c/h` | `Components/<dev>/drv_<dev>.h` + `BSP/port_<dev>.c` |
+| 驱动头 | 可含 `GPIO_TypeDef`/pin（cfg） | **禁止** HAL/GPIO/引脚 |
+| 适用 | 单板、单实现、小项目 | 多板、多实现、复用、桩测试 |
+| 换板 | 改 cfg/Port | 只换 Port |
+
+分离模式的最小骨架：
+
+```c
+/* drv_led.h：只描述能力 */
+struct drv_led;
+struct drv_led_ops { void (*on)(struct drv_led *p_self); void (*off)(struct drv_led *p_self); };
+struct drv_led { const struct drv_led_ops *ops_ptr; };
+void drv_led_on(struct drv_led *p_self);
+```
+
+```c
+/* port_led.c：才碰 GPIO/HAL */
+struct port_led { struct drv_led base; GPIO_TypeDef *port_ptr; uint16_t pin; uint8_t active_level; };
+static struct port_led s_port_led;   /* 静态实例 */
+static const struct drv_led_ops s_ops = { .on = prv_on, .off = prv_off };
+struct drv_led *port_led_create(GPIO_TypeDef *p_port, uint16_t pin, uint8_t active_level);
+```
+
+- App 只 include `drv_led.h`
+- 工厂用静态实例，不 malloc
+- 换板只改 `port_led.c`，App 不动
+
+## 十一、自检
+
+- [ ] 已选合并/分离模式，并写进约定书
+- [ ] 分离模式 `drv_<dev>.h` 无 `GPIO_TypeDef`/引脚宏/`HAL_*`
 - [ ] 器件驱动在 `Components/<器件>/`，不在 BSP
 - [ ] 使用 dev/ops/cfg/state，可多实例
 - [ ] 引脚用 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个别名，没有 `bsp_gpio_t`
@@ -176,4 +211,5 @@ typedef enum {
 - [ ] 所有等待有超时
 - [ ] 裸机无 malloc；RTOS 静态优先
 - [ ] 实例大小已计入内存预算
+- [ ] 模块边界四条自检通过
 - [ ] 注释/命名符合规范

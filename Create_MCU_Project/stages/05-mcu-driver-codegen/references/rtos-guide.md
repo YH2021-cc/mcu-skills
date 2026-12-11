@@ -47,6 +47,35 @@ Middleware/FreeRTOS/
 | `vTaskUI` | 1（低） | 512～1024 | 10ms | LVGL 刷新 |
 | IDLE | 0 | — | 空闲 | 喂狗/低功耗 |
 
+### 3.1 资源归属矩阵
+
+每个外设/共享缓冲必须写清"所有者 + 其它任务如何访问"：
+
+| 资源 | 所有者任务 | 其它任务如何访问 | 保护方式 |
+| --- | --- | --- | --- |
+| USART1 | `vTaskComm` | 发队列请求，不直接读写 | 队列 |
+| I2C1 | `vTaskSensor` | `bsp_i2c_lock/unlock` 或总线代理任务 | 互斥量 |
+| LED | `vTaskUI`/`vTaskStatus` | 发事件，不直接写 GPIO | 事件/队列 |
+| 共享配置表 | 初始化任务 | 只读；写时加锁 | 互斥量/单写多读 |
+| ADC 缓冲 | `vTaskSensor` | 只读快照/拷贝 | 队列/双缓冲 |
+
+规则：
+
+- **谁拥有，谁操作硬件**；其它任务只发请求，不直接拧寄存器
+- 中断可以向所有者任务投递，但不越权改另一模块状态机
+- 共享资源要么有锁，要么有明确的所有者，不允许"谁都能写"
+
+### 3.2 时间架构
+
+| 定时方式 | 放哪 | 适合 |
+| --- | --- | --- |
+| `vTaskDelay`/`vTaskDelayUntil` | 业务任务 | 绝大多数周期任务 |
+| 队列超时 | 消费者任务 | "等事件，顺便做周期" |
+| 软件定时器 | Timer 服务任务 | 多路轻量周期，不想多占任务 |
+| 硬件定时器 | 中断 | 严格节拍/输入捕获 |
+
+选型要统一风格，不要同一工程混用多种"定时"写法。
+
 ### 4. 通信机制选择
 
 | 需求 | 机制 |
@@ -60,6 +89,7 @@ Middleware/FreeRTOS/
 ### 5. ISR 规则
 
 - ISR 里只做：读寄存器、清标志、`xQueueSendFromISR` / `xSemaphoreGiveFromISR`、`portYIELD_FROM_ISR`
+- ISR 是"交接"不是"干活"：不解析协议、不刷 UI、不跑完整业务状态机
 - 不在 ISR 里 `malloc`、`printf`、`HAL_Delay`、长循环
 - 中断优先级数值要 ≥ `configMAX_SYSCALL_INTERRUPT_PRIORITY`（数值越大优先级越低）才能调用 FromISR API
 
@@ -101,7 +131,9 @@ Middleware/FreeRTOS/
 
 - [ ] `FreeRTOSConfig.h` 堆够用
 - [ ] 任务栈按调用深度估算，开了溢出检测
-- [ ] ISR 只用 FromISR API
+- [ ] ISR 只用 FromISR API，且只做硬读写 + 投递
+- [ ] 资源归属矩阵已填：每个外设/共享缓冲有所有者任务
+- [ ] 时间架构统一（任务延时/队列超时/软定时器/硬件定时器）
 - [ ] 共享资源有互斥
 - [ ] 任务里没有 `HAL_Delay`
 - [ ] 优先级与业务重要性匹配（控制 > 采集 > 通信 > UI）

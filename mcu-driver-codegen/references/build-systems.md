@@ -34,6 +34,11 @@ set(APP_SRC
 # 按需追加 RTOS / GUI
 # list(APPEND APP_SRC Middleware/FreeRTOS/Source/*.c)
 
+# 可裁剪：每模块独立 target_sources / OBJECT 库；
+# 若改为 OBJECT 库，把对应 .c 从 APP_SRC 移除，避免重复编译
+# add_library(comp_dht11 OBJECT Components/dht11/dht11.c)
+# add_library(bsp_core OBJECT BSP/bsp_gpio.c BSP/bsp_delay.c BSP/bsp_usart.c)
+
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
@@ -101,13 +106,16 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 ### 1. 工程分组（Project 窗口）
 
 ```
-Application   : Core/main.c, Core/stm32f1xx_it.c, App/*.c
-Components    : Components/*/*.c（器件驱动）
-BSP           : BSP/*.c（板级：引脚/总线/延时/板载小件）
+Application   : Core/main.c, Core/stm32f1xx_it.c, App/*.c（含 app_event.c 如用）
+Components    : Components/<dev>/*.c（合并驱动或 Driver 通用逻辑）
+BSP           : BSP/*.c（板级：引脚/总线/延时/板载小件/port_<dev>.c）
 Drivers       : CMSIS, STM32F1xx_HAL_Driver（或 StdPeriph）
 Middleware    : FreeRTOS（如用）、lvgl（如用）
 Doc           : 可选
+tests/host    : 不加入目标工程
 ```
+
+> 每个器件一个子分组（`Components/dht11`、`BSP/port_led`），移除分组即可裁剪；不要把所有 `.c` 堆在一个组里。
 
 ### 2. Options for Target 必设项
 
@@ -144,7 +152,7 @@ Middleware/lvgl
 ### 4. 添加生成文件
 
 1. 右键分组 → Add Existing Files
-2. 把新 `BSP/bsp_*.c` 加到 `BSP` 组；`Components/<器件>/<器件>.c` 加到 `Components` 组
+2. 把新 `BSP/bsp_*.c`、`BSP/port_<dev>.c` 加到 `BSP` 组；`Components/<器件>/<器件>.c` 或 `drv_<器件>.c` 加到 `Components` 组
 3. 头文件加入 Include Paths（`BSP`、`Components`、`App` 目录级，不是逐个文件）
 4. 编译，看是否有 `undefined symbol`（多半是没加 .c 或没加 include）
 5. 看 `.map`：Flash/RAM 是否超预算（F103C8T6：64KB/20KB）

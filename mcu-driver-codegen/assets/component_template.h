@@ -1,7 +1,8 @@
 /**
  * @file    component_template.h
- * @brief   [器件名] 驱动（Components 层，C 面向对象）
- * @note    使用 BSP 的 gpio/delay；引脚来自 BSP/bsp_pin_map.h
+ * @brief   器件驱动骨架（合并模式：Driver+Port 合一）
+ * @note    多板/多实现/需桩测试时改用分离模式：
+ *          Components/<dev>/drv_<dev>.h + BSP/port_<dev>.c
  */
 #ifndef COMPONENT_TEMPLATE_H
 #define COMPONENT_TEMPLATE_H

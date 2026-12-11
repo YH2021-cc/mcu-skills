@@ -63,48 +63,84 @@
 | `BSP/bsp_config.h` | 总线实例、地址、时序、超时、时钟 | BSP/Components |
 | `App/app_config.h` | 业务参数（阈值、采样周期、默认模式） | App |
 | App 服务的 `static const struct <器件>_cfg` | 器件实例配置（`xxx_port_ptr` + `xxx_pin`，来自 BSP） | App |
+| `Docs/module-boundaries.md` | 模块职责、启动顺序表、可裁剪说明 | 全体 |
+| `tests/host/` | 纯逻辑测试、HAL 桩、fake | 测试；不进目标固件 |
 | `Middleware/FreeRTOS/FreeRTOSConfig.h` | 堆、tick、优先级 | Middleware |
 | `Middleware/lvgl/lv_conf.h` | 色深、显存、字体 | Middleware |
 | `Docs/memory-budget.md` | Flash/RAM/栈/堆/实例预算 | 全体 |
 
-**禁止**：app_main 直接 include `bsp_*.h`/`<器件>.h` 或调 BSP/Components；App 层直接操作 GPIO/散落引脚宏（实例配置用 `_GPIO_PORT`/`_GPIO_PIN` 除外）；把引脚打包成 `bsp_gpio_t` 结构体；Components 定义引脚宏或写业务；BSP 写器件协议；Middleware 写业务。
+**禁止**：app_main 直接 include `bsp_*.h`/`<器件>.h` 或调 BSP/Components；App 层直接操作 GPIO/散落引脚宏（实例配置用 `_GPIO_PORT`/`_GPIO_PIN` 除外）；把引脚打包成 `bsp_gpio_t` 结构体；Components 定义引脚宏或写业务；BSP 写器件协议；Middleware 写业务；分离模式 `drv_<dev>.h` 出现 HAL/引脚。
 
 ### 内存与延时
 
 - 写代码前填 `Docs/memory-budget.md`：RAM ≤70%、Flash ≤80%
-- 内存足够 → C 面向对象（dev/ops/cfg/state + 多实例）；**只用 C，禁止 C++**
+- 内存足够 **且** 有多实例/可替换/桩测试/跨板需求之一 → C 面向对象（dev/ops/cfg/state）；单实现/硬实时直接 Port；**只用 C，禁止 C++**
 - 裸机禁止 `malloc/free`；RTOS 优先静态创建
 - 延时必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
 - GPIO 接口参数必须是 `(GPIO_TypeDef *p_port, uint16_t pin)`；禁止 `bsp_gpio_t` 结构体
 
-## 六、构建集成
+## 六、模块边界与启动顺序
 
-- CMake：根 `CMakeLists.txt`、工具链文件、链接脚本、启动文件、源文件列表、include、defines
-- Keil：分组、Include Paths、Define、C99、MicroLIB、启动文件
+**驱动模式**：☐ 合并（`Components/<dev>/<dev>.c/h`）　☐ Driver/Port 分离（`drv_<dev>.h` + `BSP/port_<dev>.c`）
 
-## 七、RTOS / GUI 集成
+**模块边界四条**（每条必须能回答）：
 
-- RTOS：任务表（名称/优先级/栈/周期/职责）、队列、互斥、ISR 规则、堆大小
+- [ ] 一句话说清模块负责什么、不负责什么
+- [ ] 关掉该模块 `.c` 能链接，或只需少量桩
+- [ ] 新人只读一个 `.h` 会用
+- [ ] 改内部实现不必改其他模块 `.c`
+
+**启动顺序表**：
+
+| 顺序 | 初始化 | 依赖 | 说明 |
+| --- | --- | --- | --- |
+| 1 | `bsp_board_init()` | HAL/时钟 | 板级时钟、GPIO、延时 |
+| 2 | `app_time_init()` | bsp_board | 1ms 时基 |
+| 3 | `app_<服务>_init()` | bsp/Components | 每个服务按依赖排序 |
+| 4 | `app_<业务>_init()` | 服务 | 状态机/策略最后 |
+| 5 | `app_main_poll()` | 全部 | 进入超级循环/任务 |
+
+**解耦手段**：☐ 无（直接调用）　☐ 事件总线（`references/event-bus.md`）　☐ 工厂（多实例/多板）
+
+**Host 测试**：☐ 无　☐ 纯逻辑 `gcc + HAL 桩`（`tests/host/test_*.c`）
+
+## 七、构建集成
+
+- CMake：根 `CMakeLists.txt`、工具链文件、链接脚本、启动文件、源文件列表、include、defines；**每模块独立 `target_sources`/OBJECT 库**
+- Keil：分组、Include Paths、Define、C99、MicroLIB、启动文件；**每模块一个分组**
+- 可裁剪：移除某模块 `.c` + 桩，确认能链接
+
+## 八、RTOS / GUI 集成
+
+- RTOS：任务表（名称/优先级/栈/周期/职责）、队列、互斥、ISR 规则、堆大小、**资源归属矩阵（外设 → 所有者任务）**
+- ISR 规则：只做硬读写 + `FromISR` 投递，不跑完整业务状态机
 - GUI：tick 来源、缓冲策略、flush 方式、UI 任务、线程安全规则；**UI 来源（用户提供 / AI 按业务生成）**
 
-## 八、本次生成清单
+## 九、本次生成清单
 
 | # | 文件 | 说明 |
 | --- | --- | --- |
-| 1 | Components/<器件>/<器件>.c/h | 器件驱动（dev/ops/cfg/state） |
-| 2 | BSP/bsp_gpio.c/h | GPIO 抽象 |
-| 3 | BSP/bsp_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
-| 4 | BSP/bsp_pin_map.h | 引脚别名（PORT/PIN） |
-| 5 | BSP/bsp_config.h | 总线/超时配置 |
-| 6 | app_main.c | 业务入口 |
-| 7 | app_config.h | 业务参数 |
-| 8 | Docs/memory-budget.md | 内存预估 |
-| 9 | CMakeLists.txt | 构建（如选 CMake） |
+| 1 | Components/<器件>/<器件>.c/h 或 drv_<器件>.h | 器件驱动（按合并/分离模式） |
+| 2 | BSP/port_<器件>.c/h | 分离模式 Port 实现 + 静态工厂 |
+| 3 | BSP/bsp_gpio.c/h | GPIO 抽象 |
+| 4 | BSP/bsp_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
+| 5 | BSP/bsp_pin_map.h | 引脚别名（PORT/PIN） |
+| 6 | BSP/bsp_config.h | 总线/超时配置 |
+| 7 | app_main.c | 业务入口 |
+| 8 | app_config.h | 业务参数 |
+| 9 | Docs/module-boundaries.md | 模块边界/启动顺序/可裁剪 |
+| 10 | Docs/memory-budget.md | 内存预估 |
+| 11 | tests/host/test_*.c + 桩 | 纯逻辑 host 测试（如启用） |
+| 12 | CMakeLists.txt | 构建（如选 CMake） |
 
-## 九、确认
+## 十、确认
 
 - [ ] 结构、命名、注释已确认
 - [ ] 构建方式/RTOS/GUI 已确认
+- [ ] 驱动模式（合并/分离）已确认
+- [ ] 模块边界四条 + 启动顺序表已确认
+- [ ] 事件总线/工厂是否启用已确认
+- [ ] Host 测试范围已确认
 - [ ] 引脚来源（硬件搭建文档）已确认
 - [ ] 内存预估已确认（RAM ≤70%、Flash ≤80%）
 - [ ] 延时方案已确认（DWT/TIM/SysTick，无软件延时）
