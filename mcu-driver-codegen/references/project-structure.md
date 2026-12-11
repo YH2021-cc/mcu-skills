@@ -1,5 +1,7 @@
 # 项目结构规范（按 构建 × 运行 × GUI 组合）
 
+> 真实参考工程：`references/example-baremetal-layered.md`（App / Middleware / Driver / Port，STM32F103 + Keil + 裸机 + Shell）。
+
 ## 一、分层原则
 
 ```

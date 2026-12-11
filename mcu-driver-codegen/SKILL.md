@@ -432,6 +432,19 @@ typedef enum {
 └── Docs/                       # 约定书、模块边界、内存预算、变更记录
 ```
 
+### 参考工程：baremetal-layered
+
+作者本机的 `D:\baremetal-layered`（STM32F103 + Keil + 裸机 + Shell）就是按 **App / Middleware / Driver / Port** 落地的：
+
+- `Driver/*.h`：纯接口/ops，不碰 HAL/引脚
+- `Port/port_*.c`：派生对象 + 静态实例 + getter/工厂
+- `App/app.c`：`App_Init` 顺序 + `App_Run` 轮询
+- `Middleware/notify`：发布/订阅解耦
+- `Middleware/soft_timer`：1ms tick 计数，主循环回调
+- `main.c`：HAL/Clock/MX_* + `App_Init` + `while App_Run`
+
+详见 `references/example-baremetal-layered.md`（含目录树、启动顺序、代码模式、与 skill 的命名差异）。
+
 ## 分层职责（与成熟 MCU 项目一致）
 
 | 层 | 职责 | 允许 | 禁止 |
@@ -663,6 +676,7 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - `driver-patterns.md`：Driver 接口 + Port 实现（C 面向对象对象/ops + 静态工厂、多实例、硬件延时、超时）
 - `memory-and-oop.md`：内存预估（Flash/RAM/栈/堆/实例）、C 面向对象写法、动态内存规则
 - `module-catalog.md`：常见模块（OLED/DHT11/超声波/MPU6050/ESP8266/舵机/继电器/按键/ADC）协议、时序、必备函数、坑点
+- `example-baremetal-layered.md`：真实参考工程（App/Middleware/Driver/Port、Notify、SoftTimer、启动顺序、命名差异）
 - `case-study-fan.md`：温控风扇两套生成示例（合并模式，仅历史参考；新项目默认 Driver/Port 分离）
 
 ### assets/
