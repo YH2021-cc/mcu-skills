@@ -1,29 +1,39 @@
-﻿# Host 娴嬭瘯锛圥C 涓婅窇绾€昏緫锛?
-> 鐩殑锛氫笉鎺ョ‖浠讹紝鍏堥獙璇佺姸鎬佹満銆佸崗璁В鏋愩€佹樉绀烘牸寮忓寲銆佹寜閿秷鎶栥€乷ps 鍒嗗彂绛夌函閫昏緫銆?> 涓嶆浛浠ｇ‖浠惰仈璋冿紱浣嗚兘鎸′綇澶ч儴鍒?閫昏緫鍐欓敊"鐨勪綆绾ч棶棰樸€?
-## 涓€銆佺洰褰曠粨鏋?
+# Host 测试（PC 上跑纯逻辑）
+
+> 目的：不接硬件，先验证状态机、协议解析、显示格式化、按键消抖、ops 分发等纯逻辑。
+> 不替代硬件联调；但能挡住大部分"逻辑写错"的低级问题。
+
+## 一、目录结构
+
 ```
 tests/
-鈹斺攢鈹€ host/
-    鈹溾攢鈹€ hal_stub/
-    鈹?  鈹溾攢鈹€ stm32f1xx_hal.h      # 鏈€灏?HAL 妗?    鈹?  鈹斺攢鈹€ hal_stub.c           # HAL 鍑芥暟绌哄疄鐜?鍙帶鐘舵€?    鈹溾攢鈹€ fake/
-    鈹?  鈹溾攢鈹€ fake_gpio.h/.c       # 鍙帶 GPIO 璇诲啓
-    鈹?  鈹斺攢鈹€ fake_ops.h/.c        # 鍋?ops锛堥┍鍔?璁惧锛?    鈹溾攢鈹€ test_state_machine.c
-    鈹溾攢鈹€ test_key_debounce.c
-    鈹溾攢鈹€ test_display_format.c
-    鈹斺攢鈹€ run_host_tests.ps1       # 涓€閿紪璇?杩愯
+└── host/
+    ├── hal_stub/
+    │   ├── stm32f1xx_hal.h      # 最小 HAL 桩
+    │   └── hal_stub.c           # HAL 函数空实现/可控状态
+    ├── fake/
+    │   ├── fake_gpio.h/.c       # 可控 GPIO 读写
+    │   └── fake_ops.h/.c        # 假 ops（驱动/设备）
+    ├── test_state_machine.c
+    ├── test_key_debounce.c
+    ├── test_display_format.c
+    └── run_host_tests.ps1       # 一键编译+运行
 ```
 
-## 浜屻€佹祴浠€涔?
-| 閫傚悎 host 娴?| 涓嶉€傚悎 host 娴?|
-| --- | --- |
-| 鐘舵€佹満杩佺Щ | 鐪熷疄 GPIO 鏃跺簭 |
-| 鍗忚缁勫抚/瑙ｆ瀽 | 鐪熷疄 UART 涓柇 |
-| 鏄剧ず鍐呭鏍煎紡鍖?| 灞忓箷鍒锋柊/浜害 |
-| 鎸夐敭娑堟姈绠楁硶 | 鐪熷疄鎸夐敭鎶栧姩 |
-| ops 鍒嗗彂/澶氭€佽皟鐢?| 纭欢鐢垫皵鐗规€?|
+## 二、测什么
 
-## 涓夈€丠AL 妗?
-鍙疄鐜颁唬鐮佺湡姝ｈ皟鐢ㄧ殑 HAL 绗﹀彿锛?
+| 适合 host 测 | 不适合 host 测 |
+| --- | --- |
+| 状态机迁移 | 真实 GPIO 时序 |
+| 协议组帧/解析 | 真实 UART 中断 |
+| 显示内容格式化 | 屏幕刷新/亮度 |
+| 按键消抖算法 | 真实按键抖动 |
+| ops 分发/多态调用 | 硬件电气特性 |
+
+## 三、HAL 桩
+
+只实现代码真正调用的 HAL 符号：
+
 ```c
 /* tests/host/hal_stub/stm32f1xx_hal.h */
 #ifndef STM32F1XX_HAL_H
@@ -37,7 +47,7 @@ typedef struct { uint32_t Pin, Mode, Pull, Speed; } GPIO_InitTypeDef;
 #define GPIOA ((GPIO_TypeDef *)0x40010800UL)
 #define GPIOB ((GPIO_TypeDef *)0x40010C00UL)
 #define GPIO_PIN_0 ((uint16_t)0x0001)
-/* ...鎸夐渶琛ラ綈 */
+/* ...按需补齐 */
 
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init);
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state);
@@ -45,7 +55,8 @@ GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *port, uint16_t pin);
 #endif
 ```
 
-`hal_stub.c` 鍙敤涓€涓暟缁勮褰曞啓寮曡剼鍘嗗彶锛屼緵鏂█锛?
+`hal_stub.c` 可用一个数组记录写引脚历史，供断言：
+
 ```c
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state)
 {
@@ -55,7 +66,7 @@ void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state)
 }
 ```
 
-## 鍥涖€佺函閫昏緫娴嬭瘯绀轰緥
+## 四、纯逻辑测试示例
 
 ```c
 /* tests/host/test_state_machine.c */
@@ -67,28 +78,30 @@ int main(void)
 {
     app_example_init();
 
-    /* 鍒濆搴斾负 IDLE */
+    /* 初始应为 IDLE */
     assert(app_example_state_get() == APP_EXAMPLE_IDLE);
 
-    /* 杩欓噷閫氳繃 fake 娉ㄥ叆鎸夐敭浜嬩欢锛屾柇瑷€鐘舵€佽縼绉?*/
+    /* 这里通过 fake 注入按键事件，断言状态迁移 */
     printf("test_state_machine: PASS\n");
     return 0;
 }
 ```
 
-濡傛灉鐘舵€佹満鍑芥暟渚濊禆鎸夐敭/鏄剧ず/铚傞福鍣ㄦ湇鍔★紝鐢?fake 瀹炵幇鏇挎崲锛?
+如果状态机函数依赖按键/显示/蜂鸣器服务，用 fake 实现替换：
+
 ```c
-app_status_t app_keys_poll(struct app_key_event *p_event) { /* 杩斿洖棰勮浜嬩欢 */ }
+app_status_t app_keys_poll(struct app_key_event *p_event) { /* 返回预设事件 */ }
 app_status_t app_display_show_idle(void) { return APP_OK; }
 ```
 
-> 鍙浛鎹㈣娴嬫ā鍧楃殑渚濊禆锛屼笉瑕佷负浜嗘祴璇曟敼鐢熶骇浠ｇ爜锛涘繀瑕佹椂鎶婄函閫昏緫鎶芥垚鐙珛鍑芥暟/鏂囦欢銆?
-## 浜斻€佺紪璇戜笌杩愯
+> 只替换被测模块的依赖，不要为了测试改生产代码；必要时把纯逻辑抽成独立函数/文件。
+
+## 五、编译与运行
 
 ```bash
 gcc -std=c11 -Wall -Wextra \
     -Itests/host/hal_stub -Itests/host/fake \
-    -IBSP -IApp -IComponents/xxx \
+    -IPort -IApp -IDriver \
     tests/host/test_state_machine.c \
     tests/host/hal_stub/hal_stub.c \
     App/app_example.c ... \
@@ -97,17 +110,22 @@ gcc -std=c11 -Wall -Wextra \
 ./build/test_state_machine
 ```
 
-Windows PowerShell 涓€閿剼鏈 `assets/run_host_tests.ps1`銆?
-> 涓嶉渶瑕?Makefile锛汣Make/Keil 浠嶈礋璐ｇ洰鏍囧伐绋嬶紝host 娴嬭瘯鍙槸鐙珛 gcc 鍛戒护銆?
-## 鍏€佹祴璇曚笌鐩爣宸ョ▼闅旂
+Windows PowerShell 一键脚本见 `assets/run_host_tests.ps1`。
 
-- `tests/host` 涓嶅姞鍏?Keil/CMake 鐩爣宸ョ▼
-- 妗╂枃浠跺彧鏀?`tests/host`锛屼笉姹℃煋 `Drivers/`
-- 琚祴 `.c` 鐩存帴缂栬瘧杩涙潵锛屼笉澶嶅埗涓€浠?- fake 渚濊禆閫氳繃閾炬帴鏇挎崲锛堝悓鍚嶇鍙凤級鎴栨帴鍙ｆ敞鍏?
-## 涓冦€佽嚜妫€
+> 不需要 Makefile；CMake/Keil 仍负责目标工程，host 测试只是独立 gcc 命令。
 
-- [ ] 绾€昏緫锛堢姸鎬佹満/鍗忚/鏍煎紡鍖?娑堟姈锛夋湁 host 娴嬭瘯
-- [ ] HAL 妗╁彧瀹炵幇鐢ㄥ埌鐨勭鍙?- [ ] fake 鍙帶锛岃兘娉ㄥ叆鎸変笅/閲婃斁/閿欒
-- [ ] 娴嬭瘯涓嶄緷璧栫湡瀹炵‖浠?- [ ] 娴嬭瘯浠ｇ爜涓嶈繘鐩爣鍥轰欢
-- [ ] `run_host_tests.ps1` 鑳戒竴閿紪璇?杩愯
+## 六、测试与目标工程隔离
 
+- `tests/host` 不加入 Keil/CMake 目标工程
+- 桩文件只放 `tests/host`，不污染 `Drivers/`
+- 被测 `.c` 直接编译进来，不复制一份
+- fake 依赖通过链接替换（同名符号）或接口注入
+
+## 七、自检
+
+- [ ] 纯逻辑（状态机/协议/格式化/消抖）有 host 测试
+- [ ] HAL 桩只实现用到的符号
+- [ ] fake 可控，能注入按下/释放/错误
+- [ ] 测试不依赖真实硬件
+- [ ] 测试代码不进目标固件
+- [ ] `run_host_tests.ps1` 能一键编译+运行

@@ -21,9 +21,9 @@ $support = @()
 $include = @(
     "-I$(Join-Path $root 'tests/host/hal_stub')",
     "-I$(Join-Path $root 'tests/host/fake')",
-    "-I$(Join-Path $root 'BSP')",
+    "-I$(Join-Path $root 'Port')",
     "-I$(Join-Path $root 'App')",
-    "-I$(Join-Path $root 'Components')"
+    "-I$(Join-Path $root 'Driver')"
 )
 
 $tests = Get-ChildItem (Join-Path $PSScriptRoot "test_*.c")

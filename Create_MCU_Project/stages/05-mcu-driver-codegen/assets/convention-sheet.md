@@ -14,6 +14,7 @@
 | GUI | [LVGL / emWin / TouchGFX / 无] |
 | UI 来源 | [用户提供设计稿 / AI 按业务功能生成 / 无] |
 | 命名规范 | [项目规范（snake_case + 前缀，struct 不 typedef）/ 自定义] |
+| 驱动模式 | [Driver/Port 分离（默认）/ 合并（仅兼容，需理由）] |
 | 注释语言 | [中文 / 英文] |
 | 生成日期 | [YYYY-MM-DD] |
 
@@ -27,7 +28,7 @@
 
 | 对象 | 规则 | 示例 |
 | --- | --- | --- |
-| 文件 | Components/<器件>/<器件>.c/h、BSP/bsp_*.c/h、app_<对象>.c/h | dht11.c、bsp_delay.c、app_tem_hum.c |
+| 文件 | Driver/drv_<对象>.h、Port/port_*.c/h、app_<对象>.c/h | drv_dht11.h、port_dht11.c、app_tem_hum.c |
 | 对外函数 | <模块>_<对象>_<动作> | dht11_read |
 | App 服务函数 | app_<对象>_<动作> | app_tem_get、app_humi_get |
 | 初始化 | <模块>_init | dht11_init、app_tem_hum_init |
@@ -43,7 +44,7 @@
 | 成员指针 | 描述 + _ptr | ops_ptr、cfg_ptr |
 | 枚举 | typedef ... xxx_t | system_mode_t |
 | 宏 | 全大写 | DHT11_DATA_PIN |
-| 错误码 | bsp_status_t | BSP_ERR_TIMEOUT |
+| 错误码 | port_status_t | PORT_ERR_TIMEOUT |
 | 任务 | vTask<名> | vTaskSensor |
 | UI 对象 | ui_<屏>_<控件> | ui_home_label_temp |
 
@@ -55,21 +56,21 @@
 - 行内：`/* 为什么 */`，不写废话
 - 分区：`/* ===== 分区 ===== */`
 
-## 五、配置分层（引脚只在 BSP）
+## 五、配置分层（引脚只在 Port）
 
 | 文件 | 放什么 | 谁能用 |
 | --- | --- | --- |
-| `BSP/bsp_pin_map.h` | 引脚别名 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` | BSP 定义；Components/App 用 PORT/PIN 传参，不直接写端口 |
-| `BSP/bsp_config.h` | 总线实例、地址、时序、超时、时钟 | BSP/Components |
+| `Port/port_pin_map.h` | 引脚别名 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` | 只允许 Port `.c` 使用；Driver 头禁止，App 不引用 |
+| `Port/port_config.h` | 总线实例、地址、时序、超时、时钟 | Port |
 | `App/app_config.h` | 业务参数（阈值、采样周期、默认模式） | App |
-| App 服务的 `static const struct <器件>_cfg` | 器件实例配置（`xxx_port_ptr` + `xxx_pin`，来自 BSP） | App |
+| `Port/port_<器件>.c` | 器件静态实例/工厂参数（`xxx_port_ptr` + `xxx_pin`，来自 Port） | Port；合并模式才放 App |
 | `Docs/module-boundaries.md` | 模块职责、启动顺序表、可裁剪说明 | 全体 |
 | `tests/host/` | 纯逻辑测试、HAL 桩、fake | 测试；不进目标固件 |
 | `Middleware/FreeRTOS/FreeRTOSConfig.h` | 堆、tick、优先级 | Middleware |
 | `Middleware/lvgl/lv_conf.h` | 色深、显存、字体 | Middleware |
 | `Docs/memory-budget.md` | Flash/RAM/栈/堆/实例预算 | 全体 |
 
-**禁止**：app_main 直接 include `bsp_*.h`/`<器件>.h` 或调 BSP/Components；App 层直接操作 GPIO/散落引脚宏（实例配置用 `_GPIO_PORT`/`_GPIO_PIN` 除外）；把引脚打包成 `bsp_gpio_t` 结构体；Components 定义引脚宏或写业务；BSP 写器件协议；Middleware 写业务；分离模式 `drv_<dev>.h` 出现 HAL/引脚。
+**禁止**：app_main 直接 include `port_*.h`/`<器件>.h` 或调 Port/Driver；App 层直接操作 GPIO/散落引脚宏；把引脚打包成 `bsp_gpio_t` 结构体；Driver 定义引脚宏或写业务；Port 写业务；Middleware 写业务；`drv_<dev>.h` 出现 HAL/引脚。
 
 ### 内存与延时
 
@@ -81,7 +82,7 @@
 
 ## 六、模块边界与启动顺序
 
-**驱动模式**：☐ 合并（`Components/<dev>/<dev>.c/h`）　☐ Driver/Port 分离（`drv_<dev>.h` + `BSP/port_<dev>.c`）
+**驱动模式**：☑ Driver/Port 分离（默认）　☐ 合并（仅旧项目/极小项目，需写明理由）
 
 **模块边界四条**（每条必须能回答）：
 
@@ -94,9 +95,9 @@
 
 | 顺序 | 初始化 | 依赖 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `bsp_board_init()` | HAL/时钟 | 板级时钟、GPIO、延时 |
-| 2 | `app_time_init()` | bsp_board | 1ms 时基 |
-| 3 | `app_<服务>_init()` | bsp/Components | 每个服务按依赖排序 |
+| 1 | `port_board_init()` | HAL/时钟 | 板级时钟、GPIO、延时 |
+| 2 | `app_time_init()` | port_board | 1ms 时基 |
+| 3 | `app_<服务>_init()` | Port/Driver | 每个服务按依赖排序 |
 | 4 | `app_<业务>_init()` | 服务 | 状态机/策略最后 |
 | 5 | `app_main_poll()` | 全部 | 进入超级循环/任务 |
 
@@ -120,12 +121,12 @@
 
 | # | 文件 | 说明 |
 | --- | --- | --- |
-| 1 | Components/<器件>/<器件>.c/h 或 drv_<器件>.h | 器件驱动（按合并/分离模式） |
-| 2 | BSP/port_<器件>.c/h | 分离模式 Port 实现 + 静态工厂 |
-| 3 | BSP/bsp_gpio.c/h | GPIO 抽象 |
-| 4 | BSP/bsp_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
-| 5 | BSP/bsp_pin_map.h | 引脚别名（PORT/PIN） |
-| 6 | BSP/bsp_config.h | 总线/超时配置 |
+| 1 | Driver/<器件>/drv_<器件>.h | 器件接口（默认；不碰 HAL/引脚） |
+| 2 | Port/port_<器件>.c/h | Port 实现 + 静态工厂（默认） |
+| 3 | Port/port_gpio.c/h | GPIO 抽象 |
+| 4 | Port/port_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
+| 5 | Port/port_pin_map.h | 引脚别名（PORT/PIN） |
+| 6 | Port/port_config.h | 总线/超时配置 |
 | 7 | app_main.c | 业务入口 |
 | 8 | app_config.h | 业务参数 |
 | 9 | Docs/module-boundaries.md | 模块边界/启动顺序/可裁剪 |
@@ -137,7 +138,7 @@
 
 - [ ] 结构、命名、注释已确认
 - [ ] 构建方式/RTOS/GUI 已确认
-- [ ] 驱动模式（合并/分离）已确认
+- [ ] 驱动模式已确认：默认 Driver/Port 分离；合并模式有书面理由
 - [ ] 模块边界四条 + 启动顺序表已确认
 - [ ] 事件总线/工厂是否启用已确认
 - [ ] Host 测试范围已确认

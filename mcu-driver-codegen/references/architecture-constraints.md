@@ -26,7 +26,7 @@
 ## 二、模块状态写法
 
 ```c
-/* Components/dht11/dht11.h：状态定义 */
+/* Driver/dht11/drv_dht11.h：接口 + 数据定义 */
 struct dht11_state {
     uint8_t is_ready;        /* 1=初始化完成 */
     uint32_t last_read_ms;   /* 上次读取时刻，用于限制 1s 间隔 */
@@ -52,7 +52,7 @@ static struct dht11_dev s_dht11;   /* 温湿度实例，状态随实例走 */
 **推荐顺序**：
 
 ```
-约定书 → Components/<器件>/<器件>.h（接口）→ 用户确认 → <器件>.c（实现）→ 自审 → 编译
+约定书 → Driver/<器件>/drv_<器件>.h（接口）→ 用户确认 → Port/port_<器件>.c（实现）→ 自审 → 编译
 ```
 
 ## 四、生成后自审（换身份重读代码）

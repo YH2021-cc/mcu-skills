@@ -1,19 +1,20 @@
-# 器件驱动模式（Components 层，C 面向对象）
+# 器件驱动模式（Driver 接口 + Port 实现）
 
-> 器件驱动放 `Components/<器件>/`；用 C 结构体 + 函数指针实现"对象"，不依赖 C++。
-> 硬件访问只通过 BSP；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
-> **引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；禁止 `bsp_gpio_t` 结构体；BSP GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。**
-> 本节是**合并模式**（Driver+Port 合一，cfg 带 port/pin）；多板/多实现/需桩测试时用**分离模式**（见 `driver-port-split.md`：`drv_<dev>.h` 不碰 HAL/引脚 + `BSP/port_<dev>.c`）。
+> 默认架构：`Driver/drv_<dev>.h` 只描述能力；`Port/port_<dev>.c` 才碰 HAL/引脚并实现 ops。
+> 用 C 结构体 + 函数指针实现"对象"，不依赖 C++；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
+> **引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；禁止把端口/引脚打包成任何结构体；Port GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。**
 
-## 一、标准骨架（实例 + 虚表 + 配置 + 状态）
+## 一、Driver 接口（不碰 HAL/引脚）
 
 ```c
-/* Components/dht11/dht11.h */
-struct dht11_cfg {
-    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP/bsp_pin_map.h */
-    uint16_t data_pin;             /* 数据脚引脚，来自 BSP/bsp_pin_map.h */
-    uint32_t timeout_ms;           /* 单次等待超时，单位 ms */
-};
+/* Driver/dht11/drv_dht11.h */
+#ifndef DRV_DHT11_H
+#define DRV_DHT11_H
+
+#include <stdint.h>
+#include "port_common.h"   /* port_status_t */
+
+struct drv_dht11;
 
 struct dht11_data {
     float temp_c;       /* 温度，单位℃ */
@@ -21,195 +22,180 @@ struct dht11_data {
     uint32_t tick_ms;   /* 采样时间戳，单位 ms */
 };
 
-struct dht11_state {
-    uint8_t is_ready;        /* 1=初始化完成 */
-    uint32_t last_read_ms;   /* 上次读取时刻 */
-    uint16_t err_count;      /* 连续错误计数 */
+struct drv_dht11_ops {
+    port_status_t (*init)(struct drv_dht11 *p_self);
+    port_status_t (*read)(struct drv_dht11 *p_self, struct dht11_data *p_out);
 };
 
-struct dht11_dev;
-
-struct dht11_ops {
-    bsp_status_t (*init)(struct dht11_dev *p_self);
-    bsp_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
+struct drv_dht11 {
+    const struct drv_dht11_ops *ops_ptr;   /* 虚表 */
 };
 
-struct dht11_dev {
-    const struct dht11_ops *ops_ptr;   /* 虚表 */
-    const struct dht11_cfg *cfg_ptr;   /* 配置 */
-    struct dht11_state state;          /* 状态 */
-};
+static inline port_status_t drv_dht11_init(struct drv_dht11 *p_self)
+{
+    if ((p_self == 0) || (p_self->ops_ptr == 0) || (p_self->ops_ptr->init == 0)) {
+        return PORT_ERR_PARAM;
+    }
+    return p_self->ops_ptr->init(p_self);
+}
 
-bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg);
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+static inline port_status_t drv_dht11_read(struct drv_dht11 *p_self, struct dht11_data *p_out)
+{
+    if ((p_self == 0) || (p_self->ops_ptr == 0) || (p_self->ops_ptr->read == 0) || (p_out == 0)) {
+        return PORT_ERR_PARAM;
+    }
+    return p_self->ops_ptr->read(p_self, p_out);
+}
+
+#endif /* DRV_DHT11_H */
 ```
 
-```c
-/* Components/dht11/dht11.c */
-static bsp_status_t prv_dht11_init(struct dht11_dev *p_self);
-static bsp_status_t prv_dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+**边界**：这个头文件不允许出现 `GPIO_TypeDef`、引脚宏、`stm32f1xx_hal.h`、具体实例号。
 
-static const struct dht11_ops s_dht11_ops = {
+## 二、Port 实现 + 静态工厂
+
+```c
+/* Port/port_dht11.c */
+#include "drv_dht11.h"
+#include "port_dht11.h"
+#include "port_pin_map.h"
+#include "port_gpio.h"
+#include "port_delay.h"
+
+struct port_dht11 {
+    struct drv_dht11 base;          /* 必须是首成员，便于向上转型 */
+    GPIO_TypeDef *data_port_ptr;    /* 本板数据脚端口 */
+    uint16_t data_pin;              /* 本板数据脚引脚 */
+    uint32_t timeout_ms;            /* 单次等待超时 */
+    uint8_t is_ready;               /* 1=初始化完成 */
+};
+
+static struct port_dht11 s_port_dht11;   /* 静态实例，裸机禁止 malloc */
+
+static port_status_t prv_dht11_init(struct drv_dht11 *p_self)
+{
+    struct port_dht11 *p_obj = (struct port_dht11 *)p_self;
+
+    port_gpio_init_output_od(p_obj->data_port_ptr, p_obj->data_pin);
+    port_delay_ms(1000U);   /* 上电稳定，硬件延时 */
+    p_obj->is_ready = 1U;
+    return PORT_OK;
+}
+
+static port_status_t prv_dht11_read(struct drv_dht11 *p_self, struct dht11_data *p_out)
+{
+    struct port_dht11 *p_obj = (struct port_dht11 *)p_self;
+
+    if (p_obj->is_ready == 0U) {
+        return PORT_ERR_NOT_READY;
+    }
+    /* 位时序用 port_delay_us()，所有等待带 timeout_ms */
+    /* ... 读 40 bit，填 p_out->temp_c/humi_pct/tick_ms ... */
+    return PORT_OK;
+}
+
+static const struct drv_dht11_ops s_dht11_ops = {
     .init = prv_dht11_init,
     .read = prv_dht11_read,
 };
 
-bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
+struct drv_dht11 *port_dht11_create(void)
 {
-    if (p_self == 0 || p_cfg == 0) {
-        return BSP_ERR_PARAM;
-    }
-    p_self->ops_ptr = &s_dht11_ops;
-    p_self->cfg_ptr = p_cfg;
-    p_self->state.is_ready = 0U;
-    p_self->state.last_read_ms = 0U;
-    p_self->state.err_count = 0U;
-    return p_self->ops_ptr->init(p_self);
-}
-
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out)
-{
-    if (p_self == 0 || p_self->ops_ptr == 0 || p_self->cfg_ptr == 0) {
-        return BSP_ERR_PARAM;
-    }
-    return p_self->ops_ptr->read(p_self, p_out);
+    s_port_dht11.base.ops_ptr = &s_dht11_ops;
+    s_port_dht11.data_port_ptr = DHT11_DATA_GPIO_PORT;
+    s_port_dht11.data_pin = DHT11_DATA_GPIO_PIN;
+    s_port_dht11.timeout_ms = 10U;
+    s_port_dht11.is_ready = 0U;
+    return &s_port_dht11.base;
 }
 ```
-
-## 二、多实例
 
 ```c
-static struct dht11_dev s_dht11_room;   /* 室内实例 */
-static struct dht11_dev s_dht11_out;    /* 室外实例 */
+/* Port/port_dht11.h：不出现引脚/HAL */
+#ifndef PORT_DHT11_H
+#define PORT_DHT11_H
 
-static const struct dht11_cfg s_cfg_room = {
-    .data_port_ptr = DHT11_ROOM_GPIO_PORT,
-    .data_pin = DHT11_ROOM_GPIO_PIN,
-    .timeout_ms = 10U,
-};
-static const struct dht11_cfg s_cfg_out = {
-    .data_port_ptr = DHT11_OUT_GPIO_PORT,
-    .data_pin = DHT11_OUT_GPIO_PIN,
-    .timeout_ms = 10U,
-};
+struct drv_dht11;
+struct drv_dht11 *port_dht11_create(void);
 
-dht11_init(&s_dht11_room, &s_cfg_room);
-dht11_init(&s_dht11_out, &s_cfg_out);
+#endif
 ```
 
-- 同一器件多个实例：配置不同（引脚/地址/超时），代码共用
-- 每个实例状态独立，不共用全局变量
-- 内存不足时降级为单实例，但接口仍保留 `p_self`
+## 三、App 使用
 
-## 三、硬件延时（硬性要求）
+```c
+/* App/app_tem_hum.c */
+#include "drv_dht11.h"
+#include "port_dht11.h"
 
-| 用途 | 实现 |
-| --- | --- |
-| us 级位时序 | `bsp_delay_us()`，基于 DWT/TIM/SysTick |
-| ms 级等待 | `bsp_delay_ms()`（HAL_Delay/SysTick）或 RTOS `vTaskDelay` |
-| 禁止 | `for(i=0;i<n;i++);`、`while(delay--);`、`__NOP()` 校准循环 |
+static struct drv_dht11 *s_p_dht11;   /* 只依赖 Driver 接口 */
 
-模板见 `assets/bsp_delay_dwt.c` / `assets/bsp_delay_dwt.h`。
+port_status_t app_tem_hum_init(void)
+{
+    s_p_dht11 = port_dht11_create();
+    return drv_dht11_init(s_p_dht11);
+}
 
-## 四、总线与 GPIO 访问
+port_status_t app_tem_hum_update(struct dht11_data *p_out)
+{
+    return drv_dht11_read(s_p_dht11, p_out);
+}
+```
 
-- 器件驱动通过 BSP 接口：`bsp_i2c_*` / `bsp_spi_*` / `bsp_gpio_*` / `bsp_delay_*`
-- 不直接写寄存器，不直接操作 `GPIOx->ODR`
-- 共享 I2C/SPI 总线：每次传输调用 `bsp_i2c_lock/unlock`（RTOS 下 App 注入互斥）
-- 同一器件多实例共用总线时，锁的粒度是"一次传输"，不是整个业务
+- App 不 include HAL/引脚宏（工厂参数由 App 传入，或由 `Port` 内集中配置）
+- 若引脚属于 Port 配置，可把 `port_dht11_create()` 改成无参，内部读 `Port/port_pin_map.h`
 
-## 五、错误码与超时
+## 四、多实例
+
+```c
+static struct port_dht11 s_room;
+static struct port_dht11 s_out;
+
+struct drv_dht11 *port_dht11_create_room(void);   /* 工厂内部填不同 port/pin */
+struct drv_dht11 *port_dht11_create_out(void);
+```
+
+- 工厂内部用静态实例数组，不 malloc
+- 每个实例 ops 可相同，状态/引脚独立
+- 多实例大小计入 `Docs/memory-budget.md`
+
+## 五、硬件访问与超时
+
+- 总线：`port_i2c_*` / `port_spi_*` / `port_usart_*`，Port 内部负责锁
+- 延时：`port_delay_us()` / `port_delay_ms()`，禁止软件空循环
+- 所有等待带超时，返回 `PORT_ERR_TIMEOUT`
+- 器件未初始化返回 `PORT_ERR_NOT_READY`
+- 参数错误返回 `PORT_ERR_PARAM`
+
+## 六、错误码
 
 ```c
 typedef enum {
-    BSP_OK = 0,          /* 成功 */
-    BSP_ERR_PARAM,       /* 参数错误 */
-    BSP_ERR_TIMEOUT,     /* 超时 */
-    BSP_ERR_IO,          /* 总线/IO 错误 */
-    BSP_ERR_NOT_READY,   /* 未初始化 */
-    BSP_ERR_CRC          /* 校验失败 */
-} bsp_status_t;
+    PORT_OK = 0,          /* 成功 */
+    PORT_ERR_PARAM,       /* 参数错误 */
+    PORT_ERR_TIMEOUT,     /* 超时 */
+    PORT_ERR_IO,          /* 总线/IO 错误 */
+    PORT_ERR_NOT_READY,   /* 未初始化 */
+    PORT_ERR_CRC          /* 校验失败 */
+} port_status_t;
 ```
 
-- 所有等待有超时，不无限等
-- 重试只用于瞬时错误（ACK 失败/总线忙）
-- 超时时间进 `BSP/bsp_config.h` 或实例 `cfg`
-- 连续错误累加，超阈值置故障
-
-## 六、ISR 与主循环边界
-
-| 放中断里 | 放任务/主循环 |
-| --- | --- |
-| 读数据寄存器、清标志 | 协议解析、控制计算 |
-| 存一字节到环形缓冲 | 显示刷新 |
-| 发信号量/队列（FromISR） | 串口打印 |
-| 计脉冲/测周期 | 重试与错误恢复 |
-
-## 七、非阻塞设计
-
-**裸机**：`xxx_poll()` 状态机，不用长阻塞。
-
-**RTOS**：任务阻塞在队列/信号量上，驱动函数不长时间阻塞；位时序用硬件延时。
-
-## 八、内存与动态分配
-
-- 实例、配置、状态、缓冲区全部**静态分配**
-- 裸机：**禁止** `malloc/free/calloc/realloc`
-- RTOS：优先静态创建（`xTaskCreateStatic`、静态队列）；堆仅固定大小并写入内存预算
-- 实例大小进 `Docs/memory-budget.md`：`N × sizeof(struct xxx_dev)`
-
-## 九、配置分层
+## 七、配置分层
 
 | 配置 | 放哪 |
 | --- | --- |
-| 引脚别名 | `BSP/bsp_pin_map.h`（如 `DHT11_ROOM_GPIO_PORT` + `DHT11_ROOM_GPIO_PIN`） |
-| 总线/超时默认值 | `BSP/bsp_config.h` |
-| 实例配置（合并） | App 服务里的 `static const struct xxx_cfg` |
-| 实例配置（分离） | `BSP/port_<dev>.c` 的静态实例/创建参数；`drv_<dev>.h` 不出现引脚 |
+| 引脚别名 | `Port/port_pin_map.h`（如 `DHT11_DATA_GPIO_PORT` + `DHT11_DATA_GPIO_PIN`） |
+| 总线/超时默认值 | `Port/port_config.h` |
+| 实例配置 | `Port/port_<dev>.c` 的静态实例/工厂参数；`drv_<dev>.h` 不出现引脚 |
 | 业务参数 | `App/app_config.h` |
 
-## 十、合并模式 vs 分离模式
+## 八、自检
 
-| | 合并模式 | 分离模式 |
-| --- | --- | --- |
-| 文件 | `Components/<dev>/<dev>.c/h` | `Components/<dev>/drv_<dev>.h` + `BSP/port_<dev>.c` |
-| 驱动头 | 可含 `GPIO_TypeDef`/pin（cfg） | **禁止** HAL/GPIO/引脚 |
-| 适用 | 单板、单实现、小项目 | 多板、多实现、复用、桩测试 |
-| 换板 | 改 cfg/Port | 只换 Port |
-
-分离模式的最小骨架：
-
-```c
-/* drv_led.h：只描述能力 */
-struct drv_led;
-struct drv_led_ops { void (*on)(struct drv_led *p_self); void (*off)(struct drv_led *p_self); };
-struct drv_led { const struct drv_led_ops *ops_ptr; };
-void drv_led_on(struct drv_led *p_self);
-```
-
-```c
-/* port_led.c：才碰 GPIO/HAL */
-struct port_led { struct drv_led base; GPIO_TypeDef *port_ptr; uint16_t pin; uint8_t active_level; };
-static struct port_led s_port_led;   /* 静态实例 */
-static const struct drv_led_ops s_ops = { .on = prv_on, .off = prv_off };
-struct drv_led *port_led_create(GPIO_TypeDef *p_port, uint16_t pin, uint8_t active_level);
-```
-
-- App 只 include `drv_led.h`
-- 工厂用静态实例，不 malloc
-- 换板只改 `port_led.c`，App 不动
-
-## 十一、自检
-
-- [ ] 已选合并/分离模式，并写进约定书
-- [ ] 分离模式 `drv_<dev>.h` 无 `GPIO_TypeDef`/引脚宏/`HAL_*`
-- [ ] 器件驱动在 `Components/<器件>/`，不在 BSP
-- [ ] 使用 dev/ops/cfg/state，可多实例
-- [ ] 引脚用 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个别名，没有 `bsp_gpio_t`
-- [ ] 硬件访问只通过 BSP，无直接寄存器
-- [ ] 位时序用 `bsp_delay_us()`，无软件空循环
-- [ ] 所有等待有超时
-- [ ] 裸机无 malloc；RTOS 静态优先
-- [ ] 实例大小已计入内存预算
+- [ ] 新项目默认 Driver/Port 分离，`drv_<dev>.h` 不碰 HAL/引脚
+- [ ] Port 文件才 include HAL/`port_pin_map.h`
+- [ ] App 只 include Driver 头，不直接操作 GPIO
+- [ ] ops 表 `static const`，对象静态实例，不 malloc
+- [ ] 引脚用 `_GPIO_PORT` / `_GPIO_PIN` 两个别名，无引脚结构体
+- [ ] 位时序用 `port_delay_us()`，所有等待有超时
+- [ ] 多实例状态独立，大小计入内存预算
 - [ ] 模块边界四条自检通过
-- [ ] 注释/命名符合规范

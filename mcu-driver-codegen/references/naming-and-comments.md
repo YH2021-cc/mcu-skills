@@ -6,7 +6,7 @@
 - `_t` **只用于 typedef 的类型名**，绝不用于变量名
 - **结构体不用 typedef 取别名**，直接写 `struct xxx`
 - 所有变量、结构体成员都要有**行尾注释**说明作用
-- 引脚别名必须是 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；BSP GPIO 接口用 `(GPIO_TypeDef *p_port, uint16_t pin)`；**禁止 `bsp_gpio_t` 结构体**
+- 引脚别名必须是 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；Port GPIO 接口用 `(GPIO_TypeDef *p_port, uint16_t pin)`；**禁止 `bsp_gpio_t` 结构体**
 
 ## 二、变量与指针
 
@@ -81,11 +81,11 @@ typedef enum {
 ```c
 /**
  * @file    dht11.c
- * @brief   DHT11 温湿度传感器驱动（Components 层）
+ * @brief   DHT11 温湿度传感器驱动（Driver 层）
  * @author  <作者>
  * @date    2026-03-01
  * @version 1.0.0
- * @note    基于 STM32F103 HAL 库；通过 bsp_gpio/bsp_delay_us 访问硬件
+ * @note    基于 STM32F103 HAL 库；通过 port_gpio/port_delay_us 访问硬件
  */
 ```
 
@@ -94,10 +94,10 @@ typedef enum {
 /**
  * @brief  读取一次温湿度
  * @param  p_out 输出数据
- * @retval BSP_OK 成功；BSP_ERR_TIMEOUT 无响应
+ * @retval PORT_OK 成功；PORT_ERR_TIMEOUT 无响应
  * @note   两次读取间隔需 ≥1s
  */
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+port_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 ```
 
 3. **结构体/枚举（@brief + 成员行尾）**
@@ -129,21 +129,23 @@ uint8_t ret;                      /* 函数返回值 */
 /* ==================== 私有函数 ==================== */
 ```
 
-## 六、完整示例（Components 层 C 面向对象）
+## 六、完整示例（Driver 层 C 面向对象）
+
+> 注：下方是**合并模式**命名/注释示例，仅用于说明命名规则；新项目默认 Driver/Port 分离（`Driver/drv_<dev>.h` + `Port/port_<dev>.c`），见 `driver-patterns.md`。
 
 ```c
-/* Components/dht11/dht11.h */
+/* Driver/dht11/dht11.h（合并模式示例） */
 #ifndef DHT11_H
 #define DHT11_H
 
 #include <stdint.h>
-#include "bsp_common.h"
-#include "bsp_pin_map.h"
+#include "port_common.h"
+#include "port_pin_map.h"
 
 /* 实例配置（static const，放 Flash） */
 struct dht11_cfg {
-    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP */
-    uint16_t data_pin;             /* 数据脚引脚，来自 BSP */
+    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 Port */
+    uint16_t data_pin;             /* 数据脚引脚，来自 Port */
     uint32_t timeout_ms;           /* 单次读取超时，单位 ms */
 };
 
@@ -165,8 +167,8 @@ struct dht11_dev;
 
 /* 操作虚表（static const） */
 struct dht11_ops {
-    bsp_status_t (*init)(struct dht11_dev *p_self);
-    bsp_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
+    port_status_t (*init)(struct dht11_dev *p_self);
+    port_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
 };
 
 /* 实例 */
@@ -176,26 +178,26 @@ struct dht11_dev {
     struct dht11_state state;          /* 状态 */
 };
 
-bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg);
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+port_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg);
+port_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 
 #endif /* DHT11_H */
 ```
 
 ```c
-/* Components/dht11/dht11.c */
-static bsp_status_t prv_dht11_init(struct dht11_dev *p_self);
-static bsp_status_t prv_dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+/* Driver/dht11/dht11.c */
+static port_status_t prv_dht11_init(struct dht11_dev *p_self);
+static port_status_t prv_dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 
 static const struct dht11_ops s_dht11_ops = {
     .init = prv_dht11_init,
     .read = prv_dht11_read,
 };
 
-bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
+port_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
 {
     if (p_self == 0 || p_cfg == 0) {
-        return BSP_ERR_PARAM;
+        return PORT_ERR_PARAM;
     }
     p_self->ops_ptr = &s_dht11_ops;
     p_self->cfg_ptr = p_cfg;
@@ -205,10 +207,10 @@ bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *p_cfg)
     return p_self->ops_ptr->init(p_self);
 }
 
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out)
+port_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out)
 {
     if (p_self == 0 || p_self->ops_ptr == 0 || p_self->cfg_ptr == 0) {
-        return BSP_ERR_PARAM;
+        return PORT_ERR_PARAM;
     }
     return p_self->ops_ptr->read(p_self, p_out);
 }

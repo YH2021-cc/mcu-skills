@@ -3,7 +3,7 @@
  * @brief   裸机应用入口（非阻塞超级循环）
  * @author  [作者]
  * @date    [YYYY-MM-DD]
- * @note    app_main 不直接调 BSP/Components；禁止长时间 HAL_Delay
+ * @note    app_main 不直接调 Port/Driver；禁止长时间 HAL_Delay
  */
 #include "app_main.h"
 #include "app_system.h"
@@ -18,7 +18,7 @@ static uint32_t s_last_sample_ms = 0;   /* 上次采样时刻，用于 1s 周期
 /* ==================== 对外接口 ==================== */
 void app_main_init(void)
 {
-    app_system_init();      /* 内部 bsp_board_init() */
+    app_system_init();      /* 内部 port_board_init() */
     app_time_init();        /* 时基服务 */
     app_status_init();      /* 状态灯服务 */
     app_tem_hum_init();     /* 温湿度服务 */

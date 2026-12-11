@@ -13,11 +13,12 @@ set(APP_SRC
     Core/stm32f1xx_it.c
     Core/system_stm32f1xx.c
     App/app_main.c
-    BSP/bsp_gpio.c
-    BSP/bsp_delay.c
-    BSP/bsp_usart.c
-    Components/dht11/dht11.c
-    Components/oled/oled.c
+    Port/port_gpio.c
+    Port/port_delay.c
+    Port/port_usart.c
+    Port/port_led.c
+    Port/port_dht11.c
+    Port/port_oled.c
     Config/startup_stm32f103xb.s
 )
 
@@ -39,8 +40,8 @@ add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
     Core/Inc
     App
-    BSP
-    Components
+    Port
+    Driver
     Drivers/CMSIS/Include
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/STM32F1xx_HAL_Driver/Inc

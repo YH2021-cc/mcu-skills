@@ -54,7 +54,7 @@ Middleware/FreeRTOS/
 | 资源 | 所有者任务 | 其它任务如何访问 | 保护方式 |
 | --- | --- | --- | --- |
 | USART1 | `vTaskComm` | 发队列请求，不直接读写 | 队列 |
-| I2C1 | `vTaskSensor` | `bsp_i2c_lock/unlock` 或总线代理任务 | 互斥量 |
+| I2C1 | `vTaskSensor` | `port_i2c_lock/unlock` 或总线代理任务 | 互斥量 |
 | LED | `vTaskUI`/`vTaskStatus` | 发事件，不直接写 GPIO | 事件/队列 |
 | 共享配置表 | 初始化任务 | 只读；写时加锁 | 互斥量/单写多读 |
 | ADC 缓冲 | `vTaskSensor` | 只读快照/拷贝 | 队列/双缓冲 |
@@ -96,7 +96,7 @@ Middleware/FreeRTOS/
 ### 6. 延时与阻塞
 
 - 任务里用 `vTaskDelay(pdMS_TO_TICKS(ms))`，不用 `HAL_Delay`
-- 器件时序（DHT11 的 18ms/40us）用 `bsp_delay_us()`（DWT/TIM/SysTick 硬件延时），**不能**用 `vTaskDelay`（精度不够），也不能用软件空循环
+- 器件时序（DHT11 的 18ms/40us）用 `port_delay_us()`（DWT/TIM/SysTick 硬件延时），**不能**用 `vTaskDelay`（精度不够），也不能用软件空循环
 - 等总线用 `xSemaphoreTake(mutex, timeout)`，不要无限等
 
 ### 7. 堆与栈
@@ -122,7 +122,7 @@ Middleware/FreeRTOS/
 ## 四、RTOS 下的驱动约束
 
 - 驱动函数不长时间阻塞；等待硬件给超时
-- 共享总线访问加互斥（用 `bsp_i2c_lock/unlock` 包一层，便于裸机/RTOS 切换）
+- 共享总线访问加互斥（用 `port_i2c_lock/unlock` 包一层，便于裸机/RTOS 切换）
 - 驱动不创建任务，任务由 App 层创建
 - 驱动不调用 `printf`（可能阻塞），用日志宏或调试串口加锁
 - 中断服务函数放 `stm32f1xx_it.c`，业务放任务

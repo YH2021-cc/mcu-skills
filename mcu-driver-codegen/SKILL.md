@@ -1,6 +1,6 @@
 ---
 name: mcu-driver-codegen
-description: 生成单片机工程的驱动/模块代码，并在写代码前先确认工程约定。当用户要新建工程或给已有工程添加驱动（传感器/外设/通信/显示）时使用：先按固定顺序问清构建方式（CMake/Keil）、运行方式（裸机/RTOS）、RTOS 类型（FreeRTOS 等）、是否用 GUI（LVGL 等）以及 UI 来源（用户提供设计稿 / AI 按业务功能生成），再给出《工程约定书》——推荐项目结构（BSP 只做板级/引脚/总线/硬件延时，Components 放器件驱动且支持多实例，Middleware 放 FreeRTOS/LVGL 等第三方库，app_main 只编排、App 封装器件）、注释类型、命名规范（snake_case + 作用域前缀，结构体用 struct xxx 不 typedef，变量带行注释）、内存预估、构建与集成方式——用户确认后才生成代码。硬性规则：delay 必须用 DWT/TIM/SysTick 硬件延时，禁止软件空循环；写代码前先估算 Flash/RAM，内存足够且有替换/多实例/测试/跨板需求时才用 C 面向对象（dev/ops/cfg/state + 实例，禁止 C++），裸机禁止动态内存；引脚只在 BSP；App 可包含 Components/BSP 公开头，app_main 不直接调 BSP/Components；Middleware 不依赖 App/Components/BSP。生成时遵守架构约束：禁止新增 extern 全局、模块状态放实例内、接口先行、ISR 共享数据说明、不用 malloc；模块边界四条自检（一句话职责/可移除/只看头文件/内部可改）；器件驱动可选合并模式或 Driver+Port 分离（drv_<dev>.h 不碰 HAL/引脚，BSP/port_<dev>.c 才碰硬件）；事件总线/工厂按需；纯逻辑用 gcc + HAL 桩做 host 测试；生成后做 AI 自审并列出文件作用域变量及理由。支持自动检测底层库（HAL/StdPeriph/LL），与上游硬件搭建文档的引脚表、功能拆解的模块卡片严格对齐，产出可编译的 BSP/Components/App/UI 代码、CMake/Keil 集成文件、模块边界说明与自检报告。只生成代码与工程配置，不臆造硬件连接。
+description: 生成单片机工程的驱动/模块代码，并在写代码前先确认工程约定。当用户要新建工程或给已有工程添加驱动（传感器/外设/通信/显示）时使用：先按固定顺序问清构建方式（CMake/Keil）、运行方式（裸机/RTOS）、RTOS 类型（FreeRTOS 等）、是否用 GUI（LVGL 等）以及 UI 来源（用户提供设计稿 / AI 按业务功能生成），再给出《工程约定书》——推荐项目结构（Driver 放器件接口，Port 放板级/引脚/总线/硬件延时与器件实现，Middleware 放 FreeRTOS/LVGL 等第三方库，app_main 只编排、App 封装服务）、注释类型、命名规范（snake_case + 作用域前缀，结构体用 struct xxx 不 typedef，变量带行注释）、内存预估、构建与集成方式——用户确认后才生成代码。硬性规则：delay 必须用 DWT/TIM/SysTick 硬件延时，禁止软件空循环；写代码前先估算 Flash/RAM，内存足够且有替换/多实例/测试/跨板需求时才用 C 面向对象（dev/ops + 实例，禁止 C++），裸机禁止动态内存；引脚只在 Port；App 可包含 Driver 公开头（初始化/工厂可经 Port），app_main 不直接调 Port/Driver；Middleware 不依赖 App/Driver/Port。生成时遵守架构约束：禁止新增 extern 全局、模块状态放实例内、接口先行、ISR 共享数据说明、不用 malloc；模块边界四条自检（一句话职责/可移除/只看头文件/内部可改）；默认 Driver/Port 分离（Driver/drv_<dev>.h 不碰 HAL/引脚，Port/port_<dev>.c 才碰硬件 + 静态工厂），合并模式仅旧项目兼容；事件总线/工厂按需；纯逻辑用 gcc + HAL 桩做 host 测试；生成后做 AI 自审并列出文件作用域变量及理由。支持自动检测底层库（HAL/StdPeriph/LL），与上游硬件搭建文档的引脚表、功能拆解的模块卡片严格对齐，产出可编译的 Driver/Port/App/UI 代码、CMake/Keil 集成文件、模块边界说明与自检报告。只生成代码与工程配置，不臆造硬件连接。
 allowed-tools: 
 disable: false
 disable-model-invocation: false
@@ -31,8 +31,8 @@ disable-model-invocation: false
 | 《工程约定书》 | 写代码前 | 项目结构树、命名规范、注释规范、内存预估、延时方案、构建方式、RTOS/GUI 集成方式、驱动模式、模块边界/启动表 |
 | 内存预算 | 写代码前 | `Docs/memory-budget.md`：Flash/RAM/栈/堆/实例/缓冲 |
 | 模块边界 | 写代码前/后 | `Docs/module-boundaries.md`：四条自检、启动顺序表、可裁剪说明 |
-| 驱动代码 | 确认后 | `Components/<器件>/<器件>.c/h`（合并）或 `drv_<器件>.h` + `BSP/port_<器件>.c`（分离），含 dev/ops/cfg/state、初始化/读写/错误码/超时 |
-| BSP 层 | 确认后 | `BSP/bsp_gpio`、`bsp_delay`（硬件延时）、`bsp_i2c`、`bsp_usart`、`port_<器件>` 等 |
+| 驱动代码 | 确认后 | 默认 `Driver/drv_<器件>.h` + `Port/port_<器件>.c/h`（对象/ops + 工厂、初始化/读写/错误码/超时）；合并模式仅兼容旧项目 |
+| Port 层 | 确认后 | `Port/port_gpio`、`port_delay`（硬件延时）、`port_i2c`、`port_usart`、`port_<器件>` 等 |
 | 应用层 | 确认后 | `app_main.c` / `app_tasks.c`、App 服务（`app_tem_hum` 等）、`app_config.h`（仅业务参数） |
 | UI 层 | 有 GUI 时 | `ui_<screen>.c/.h`、`ui_init()`、LVGL 移植对接 |
 | 构建集成 | 确认后 | CMakeLists / Keil 分组与包含路径说明 |
@@ -43,7 +43,7 @@ disable-model-invocation: false
 1. **先约定后代码**：没出《工程约定书》并经用户确认，不写驱动
 2. **不猜底层库**：HAL / StdPeriph / LL 必须检测或询问，全程只用一套 API
 3. **引脚以硬件搭建文档为准**：不擅自改脚、不凭空加模块
-4. **一器件一目录**：器件驱动放 `Components/<器件>/<器件>.c/h`；板级基础放 `BSP/bsp_*.c/h`；接口最小、职责单一
+4. **一器件一目录**：Driver 层放接口 `Driver/<器件>/drv_<器件>.h`，Port 层放实现 `Port/port_<器件>.c/h`；板级基础放 `Port/port_*.c/h`；接口最小、职责单一
 5. **命名按项目规范**：全小写 + 下划线，作用域/类型前缀；`_t` 只用于 typedef 类型名；**结构体用 `struct xxx`，不 typedef**
 6. **状态封装**：禁止新增 extern 全局变量；状态放实例结构体或文件内 `static`，外部只能通过函数访问
 7. **接口先行**：先生成/确认 `.h`，再生成 `.c`；接口定下来，状态归属就被框住
@@ -55,14 +55,14 @@ disable-model-invocation: false
 13. **线程安全**：共享总线（I2C/SPI/UART）在 RTOS 下加互斥
 14. **可编译**：include、defines、启动文件、链接脚本一步到位
 15. **只生成代码**：硬件连接、器件选型、引脚分配不重做
-16. **分层边界**：`app_main` 只调 App 服务；App 服务封装 Components/BSP；Components 只通过 BSP 访问硬件；BSP 管引脚/总线/延时；Middleware 独立
-17. **换器件只改两处**：换传感器只改 `Components/<器件>` 和对应 App 服务，业务层与 `app_main` 不动
-18. **硬件延时**：`bsp_delay_us()` 必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
+16. **分层边界**：`app_main` 只调 App 服务；App 服务只依赖 Driver 接口（初始化/时基可经 Port）；Port 实现 Driver ops 并管引脚/总线/延时；Middleware 独立
+17. **换器件只改两处**：换传感器只改 `Driver/drv_<器件>.h` 和对应 App 服务；或接口不变时只换 `Port/port_<器件>.c`，业务层与 `app_main` 不动
+18. **硬件延时**：`port_delay_us()` 必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
 19. **先估内存再写**：写代码前出 `Docs/memory-budget.md`；RAM ≤70%、Flash ≤80%，不够先砍功能/换型号
-20. **C 面向对象**：内存足够时用 `dev/ops/cfg/state` + 多实例；**只能用 C，禁止 C++**；裸机禁止 `malloc/free`
-21. **引脚别名必须 PORT/PIN 分开**：`#define <名>_GPIO_PORT GPIOx` + `#define <名>_GPIO_PIN GPIO_PIN_n`（CubeMX 风格）；**禁止把端口/引脚打包成 `bsp_gpio_t` 结构体**；BSP GPIO 接口参数用 `(GPIO_TypeDef *p_port, uint16_t pin)`；组件配置用 `xxx_port_ptr` + `xxx_pin`
+20. **C 面向对象**：内存足够 **且** 有多实例/可替换/桩测试/跨板需求之一时用 `dev/ops/cfg/state`；单实现/硬实时直接 Port；**只能用 C，禁止 C++**；裸机禁止 `malloc/free`
+21. **引脚别名必须 PORT/PIN 分开**：`#define <名>_GPIO_PORT GPIOx` + `#define <名>_GPIO_PIN GPIO_PIN_n`（CubeMX 风格）；**禁止把端口/引脚打包成任何结构体（旧 `bsp_gpio_t` 也不行）**；Port GPIO 接口参数用 `(GPIO_TypeDef *p_port, uint16_t pin)`；Port 配置用 `xxx_port_ptr` + `xxx_pin`
 22. **模块边界四条**：能否一句话说清职责？关掉 `.c` 能否链接（或只需桩）？只读 `.h` 是否会用？改内部实现是否不必改别人？两条答否就收紧接口
-23. **Driver/Port 可分离**：小项目可用合并模式（`Components/<dev>/<dev>.c/h`）；多板/多实现/需桩测试时用分离模式（`Components/<dev>/drv_<dev>.h` 不碰 HAL/引脚 + `BSP/port_<dev>.c` 碰硬件 + 静态工厂）
+23. **Driver/Port 默认分离**：`Driver/<器件>/drv_<器件>.h` 只描述能力、不碰 HAL/引脚；`Port/port_<器件>.c/h` 实现 ops + 静态工厂、才碰引脚/HAL；合并模式仅用于旧项目兼容或极小项目，不作为默认
 24. **事件总线/工厂按需**：只在跨模块、一对多、只通知事实时用事件总线；只在多实例/多板/可替换实现时用工厂；简单项目不硬套
 25. **Host 测试纯逻辑**：状态机/协议/格式化/消抖用 `gcc + HAL 桩` 在 PC 上测，测试代码不进目标固件
 
@@ -104,13 +104,13 @@ disable-model-invocation: false
 3. **注释规范**：文件头、函数、结构体、**变量行尾注释**、行内、分区
 4. **构建方式**：CMake target 结构 或 Keil 分组、include 路径、宏定义
 5. **RTOS/GUI 集成方式**：任务划分、优先级、栈；LVGL tick/flush/线程安全；**UI 来源（用户提供 / AI 生成）**
-6. **代码分层**：`app_main（编排） / App 服务（封装器件） / Components（器件驱动，可含 Driver 接口） / BSP（板级/引脚/总线/硬件延时，可含 Port 实现） / UI / Middleware（第三方）`
-7. **配置归属**：引脚在 `BSP/bsp_pin_map.h`，板级参数在 `BSP/bsp_config.h`，业务参数在 `App/app_config.h`，实例配置在 App 服务
+6. **代码分层**：`app_main（编排） / App 服务（业务） / Driver（器件接口 drv_*.h） / Port（实现 port_*.c + 引脚/总线/延时） / UI / Middleware（第三方）`
+7. **配置归属**：引脚在 `Port/port_pin_map.h`，板级参数在 `Port/port_config.h`，业务参数在 `App/app_config.h`，实例配置在 Port 工厂/静态实例
 8. **架构约束**：无 extern 全局、状态放实例或文件内 static、接口访问、ISR 共享数据说明、不用 malloc（见 `references/architecture-constraints.md`）
 9. **内存预估**：`Docs/memory-budget.md`，RAM ≤70%、Flash ≤80%（见 `references/memory-and-oop.md`）
-10. **延时方案**：`bsp_delay_us()` 用 DWT/TIM/SysTick，禁止软件延时
+10. **延时方案**：`port_delay_us()` 用 DWT/TIM/SysTick，禁止软件延时
 11. **动态内存策略**：裸机禁止；RTOS 优先静态创建
-12. **器件驱动模式**：合并模式（`Components/<dev>/<dev>.c/h`）或 Driver/Port 分离（`drv_<dev>.h` + `port_<dev>.c`）；多板/多实现/需桩测试选分离，否则合并
+12. **器件驱动模式**：默认 Driver/Port 分离（`Driver/drv_<dev>.h` + `Port/port_<dev>.c`）；只有旧项目兼容/极小项目才用合并模式（`Driver/<dev>/<dev>.c/h`），需在约定书写明理由
 13. **模块边界**：四条自检 + 启动顺序表 + 可裁剪说明（见 `references/module-boundaries.md`）
 14. **解耦手段**：事件总线（跨模块/一对多）、工厂（多实例/多板）按需启用，简单项目不硬套
 15. **Host 测试**：纯逻辑是否跑 `gcc + HAL 桩` 单测（见 `references/host-testing.md`）
@@ -122,11 +122,11 @@ disable-model-invocation: false
 | 检测项 | 方法 | 结论用途 |
 | --- | --- | --- |
 | 构建系统 | 有 `CMakeLists.txt` → CMake；有 `*.uvprojx`/`MDK-ARM/` → Keil；两者都有 → 询问以哪个为准 | 决定生成哪种构建配置 |
-| CubeMX 工程 | 有 `.ioc` / `MX_*_Init()` → 按"方法1"处理（见下） | main 最小化，MX 收进 BSP |
+| CubeMX 工程 | 有 `.ioc` / `MX_*_Init()` → 按"方法1"处理（见下） | main 最小化，MX 收进 Port |
 | 底层库 | `stm32f1xx_hal.h` / `Drivers/STM32F1xx_HAL_Driver` → HAL；`stm32f10x.h` + `stm32f10x_gpio.h` → StdPeriph；`stm32f1xx_ll_*.h` → LL | 决定 API 风格 |
 | MCU 型号 | `stm32f1xx.h` 宏、`.ioc`、启动文件、链接脚本 | 决定 defines（`STM32F103xB`）与启动文件 |
-| 目录约定 | 是否已有 `BSP/`（板级）、`Components/`（器件驱动）、`App/`、`UI/`、`Middleware/`、`Core/` | 代码放哪、是否新建 |
-| 已有驱动 | 同名 `Components/<器件>/<器件>.c` 或 `BSP/bsp_*.c` 是否存在 | 覆盖/新增/改接口 |
+| 目录约定 | 是否已有 `Port/`（板级）、`Driver/`（器件驱动）、`App/`、`UI/`、`Middleware/`、`Core/` | 代码放哪、是否新建 |
+| 已有驱动 | 同名 `Driver/<器件>/<器件>.c` 或 `Port/port_*.c` 是否存在 | 覆盖/新增/改接口 |
 | RTOS/GUI | `FreeRTOSConfig.h`、`Middleware/FreeRTOS`、`lvgl/`、`lv_conf.h` | 已集成则复用，未集成则给移植步骤 |
 | 编译能力 | 是否有 arm-none-eabi 工具链 / Keil 工程能打开 | 决定能否实际验证编译 |
 
@@ -146,7 +146,7 @@ disable-model-invocation: false
 | 引脚表与代码需求冲突（如 PWM 脚不是 TIM 通道） | 停下来告诉用户，回 `mcu-hardware-building` 修正，不擅自改 |
 | 拆解文档有模块但引脚表没有 | 缺引脚，先补搭建文档 |
 | 引脚表有但拆解文档没有 | 以引脚表为准生成，标注"未在拆解中登记" |
-| 多个模块共用 I2C/SPI | 生成共享总线初始化（`bsp_i2c.c` 或 `bsp_soft_i2c.c`），各模块只用总线接口 |
+| 多个模块共用 I2C/SPI | 生成共享总线初始化（`port_i2c.c` 或 `port_soft_i2c.c`），各模块只用总线接口 |
 | 上游文档缺失 | 只凭硬件清单生成时，要求用户提供引脚表；没有就停 |
 
 **输出**：一份"模块 → 文件 → 引脚 → 依赖"的生成清单，给用户确认。
@@ -155,13 +155,15 @@ disable-model-invocation: false
 
 按约定书生成：
 
-- 目录：`BSP/ Components/ App/ UI/ Middleware/ Core/ Config/ Docs/ tests/host/`
-- `BSP/bsp_pin_map.h`：**所有引脚别名（`<名>_GPIO_PORT` / `<名>_GPIO_PIN`）**，只允许 BSP/Components/App 实现文件使用
-- `BSP/bsp_config.h`：总线实例、地址、时序、超时、时钟等板级配置
-- `BSP/bsp_delay.c/h`：硬件延时（DWT/TIM/SysTick），**禁止软件空循环**
-- `BSP/bsp_gpio.c/h`：GPIO 抽象（`GPIO_TypeDef *p_port, uint16_t pin` 参数）
-- `Components/<器件>/<器件>.c/h`：合并模式（Driver+Port 合一，cfg 带 port/pin）
-- 分离模式：`Components/<器件>/drv_<器件>.h`（不碰 HAL/引脚）+ `BSP/port_<器件>.c`（Port 实现 + 静态工厂）
+- 目录：`App/ Middleware/ Driver/ Port/ UI/ Core/ Config/ Docs/ tests/host/`
+- `Port/port_pin_map.h`：**所有引脚别名（`<名>_GPIO_PORT` / `<名>_GPIO_PIN`）**，只允许 Port 的 `.c` 使用；Driver 头禁止出现，App 不引用引脚
+- `Port/port_config.h`：总线实例、地址、时序、超时、时钟等板级配置
+- `Port/port_delay.c/h`：硬件延时（DWT/TIM/SysTick），**禁止软件空循环**
+- `Port/port_gpio.c/h`：GPIO 抽象（`GPIO_TypeDef *p_port, uint16_t pin` 参数）
+- `Driver/<器件>/drv_<器件>.h`：**默认** Driver 接口（对象/ops/能力），不碰 HAL/引脚
+- `Driver/<器件>/drv_<器件>.c`：通用逻辑（可选；纯抽象时可不建）
+- `Port/port_<器件>.c/h`：**默认** Port 实现 + 静态工厂，才碰引脚/HAL
+- 合并模式仅旧项目兼容/极小项目：`Driver/<器件>/<器件>.c/h`（cfg 带 port/pin），需在约定书写明理由
 - `Middleware/`：FreeRTOS、LVGL 等第三方库，只放库与移植/配置
 - `App/app_config.h`：**只放业务参数**（阈值、采样周期、默认模式），不放引脚
 - `App/app_main.c`（裸机）或 `App/app_tasks.c`（RTOS）
@@ -182,69 +184,69 @@ disable-model-invocation: false
 3. 内存紧张 → 降级为单实例/裁剪功能，仍用 C
 4. 裸机 **禁止** `malloc/free`；RTOS 优先静态创建
 
-### 第 4 步：生成驱动代码（Components 层）
+### 第 4 步：生成驱动代码（Driver / Port 层）
 
-器件驱动统一输出到 `Components/<器件>/`（如 `Components/dht11/dht11.c/h`、`Components/bh1750/bh1750.c/h`）；BSP 只保留板级基础与外设总线。
+器件接口统一输出到 `Driver/<器件>/drv_<器件>.h`；Port 实现输出到 `Port/port_<器件>.c/h`；板级基础与外设总线也放 Port。
 
-**先选驱动模式**（见 `references/driver-port-split.md`）：
+**默认 Driver/Port 分离**（见 `references/driver-port-split.md`）：
 
 | 模式 | 适用 | 文件 |
 | --- | --- | --- |
-| 合并模式 | 单板、单一实现、小项目 | `Components/<dev>/<dev>.c/h`（cfg 带 port/pin） |
-| 分离模式 | 多板、多实现、需桩测试/复用 | `Components/<dev>/drv_<dev>.h`（不碰 HAL/引脚）+ `BSP/port_<dev>.c`（Port + 静态工厂） |
+| **分离模式（默认）** | 所有新项目；多板/多实现/需桩测试/复用 | `Driver/<dev>/drv_<dev>.h`（不碰 HAL/引脚）+ `Port/port_<dev>.c/h`（Port + 静态工厂） |
+| 合并模式（仅兼容） | 旧项目/极小项目，需在约定书写明理由 | `Driver/<dev>/<dev>.c/h`（cfg 带 port/pin） |
 
-**分离模式硬规则**：
+**默认分离硬规则**：
 
 - `drv_<dev>.h` 不出现 `GPIO_TypeDef`、引脚宏、`stm32f1xx_hal.h`
-- Port 文件才 include BSP/HAL，负责引脚/极性/句柄
-- App 只 include `drv_<dev>.h`；换板只换 Port
+- `Port/port_<dev>.c` 才 include HAL/`port_pin_map.h`，负责引脚/极性/句柄
+- App 只 include `drv_<dev>.h`（+ Port 工厂声明），不碰引脚/HAL；换板只换 Port
 - 工厂用静态实例，不 malloc
 
 **先生成 `.h` 接口，确认后再生成 `.c`**（接口先行，见 `references/architecture-constraints.md`）。对每个器件：
 
 1. 从 `references/module-catalog.md` 取协议、时序、必备函数
-2. 合并模式按 `assets/component_template.h/.c`；分离模式按 `assets/drv_template.h` + `assets/port_template.c`
+2. 默认按 `assets/drv_template.h` + `assets/port_template.c/h`；仅旧项目兼容才用 `assets/combined_driver_template.h/.c`
 3. 套用命名与注释规范：snake_case + 前缀、**struct 不 typedef**、**每个变量行尾注释**
 4. 统一错误码（`_t` 类型名）：
 
 ```c
 typedef enum {
-    BSP_OK = 0,          /* 成功 */
-    BSP_ERR_PARAM,       /* 参数错误 */
-    BSP_ERR_TIMEOUT,     /* 超时 */
-    BSP_ERR_IO,          /* 总线/IO 错误 */
-    BSP_ERR_NOT_READY,   /* 未初始化 */
-    BSP_ERR_CRC          /* 校验失败 */
-} bsp_status_t;
+    PORT_OK = 0,          /* 成功 */
+    PORT_ERR_PARAM,       /* 参数错误 */
+    PORT_ERR_TIMEOUT,     /* 超时 */
+    PORT_ERR_IO,          /* 总线/IO 错误 */
+    PORT_ERR_NOT_READY,   /* 未初始化 */
+    PORT_ERR_CRC          /* 校验失败 */
+} port_status_t;
 ```
 
-5. 引脚从 `BSP/bsp_pin_map.h` 的 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 别名取，不写死在函数里；`app_main` 不出现任何引脚宏
-6. 时序敏感模块（DHT11/DS18B20/超声波）必须用 `bsp_delay_us()`（DWT/TIM/SysTick）；**禁止软件空循环延时**
-7. **状态封装**：禁止新增 `extern` 全局变量；状态放实例 `struct <器件>_state` 或文件内 `static`，外部只能通过函数访问
+5. 引脚从 `Port/port_pin_map.h` 的 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 别名取，不写死在函数里；`app_main` 不出现任何引脚宏
+6. 时序敏感模块（DHT11/DS18B20/超声波）必须用 `port_delay_us()`（DWT/TIM/SysTick）；**禁止软件空循环延时**
+7. **状态封装**：禁止新增 `extern` 全局变量；Driver 只留接口/对象，状态放 Port 派生体或文件内 `static`，外部只能通过函数访问
 8. RTOS 下：
-   - 共享总线加互斥（`bsp_i2c_lock/unlock`）
-   - 驱动内不用 `vTaskDelay` 做器件时序；位时序用 `bsp_delay_us()` 硬件延时
+   - 共享总线加互斥（`port_i2c_lock/unlock`）
+   - 驱动内不用 `vTaskDelay` 做器件时序；位时序用 `port_delay_us()` 硬件延时
    - 长操作给超时，不无限等
 9. 裸机下：驱动不写死循环等待，返回超时错误
 10. **模块边界**：按 `references/module-boundaries.md` 写 `Docs/module-boundaries.md`：四条自检、启动顺序表、可裁剪说明；驱动完成后逐条确认
 
 ### 第 5 步：生成应用层与 UI 层
 
-**App 分层**：`app_main` 只做编排，**不直接调 BSP/Components**；每类器件由一个 App 服务封装：
+**App 分层**：`app_main` 只做编排，**不直接调 Port/Driver**；每类器件由一个 App 服务封装：
 
 | App 服务 | 文件 | 对外接口 | 内部调用 |
 | --- | --- | --- | --- |
-| 系统初始化 | `app_system.c/h` | `app_system_init` | `bsp_board_init`（BSP） |
+| 系统初始化 | `app_system.c/h` | `app_system_init` | `port_board_init`（Port） |
 | 事件总线 | `app_event.c/h` | `app_event_init`、`app_event_publish`、`app_event_dispatch` | 无（纯软件，按需） |
-| 温湿度 | `app_tem_hum.c/h` | `app_tem_hum_init`、`app_tem_hum_update`、`app_tem_get`、`app_humi_get` | `Components/dht11` |
-| 光照 | `app_light.c/h` | `app_light_init`、`app_light_update`、`app_light_get` | `Components/bh1750` |
-| 状态灯 | `app_status.c/h` | `app_status_init`、`app_status_set_fault` | `bsp_led` |
-| 时基 | `app_time.c/h` | `app_time_init`、`app_time_ms_get` | `bsp_delay` |
-| 风扇 | `app_fan.c/h` | `app_fan_init`、`app_fan_duty_set` | `Components/fan` |
+| 温湿度 | `app_tem_hum.c/h` | `app_tem_hum_init`、`app_tem_hum_update`、`app_tem_get`、`app_humi_get` | `Driver/drv_dht11.h` |
+| 光照 | `app_light.c/h` | `app_light_init`、`app_light_update`、`app_light_get` | `Driver/drv_bh1750.h` |
+| 状态灯 | `app_status.c/h` | `app_status_init`、`app_status_set_fault` | `Driver/drv_led.h` |
+| 时基 | `app_time.c/h` | `app_time_init`、`app_time_ms_get` | `port_delay` |
+| 风扇 | `app_fan.c/h` | `app_fan_init`、`app_fan_duty_set` | `Driver/drv_fan.h` |
 
-**换器件只改两处**（如 DHT11→SHT30：改 `Components/dht11` → `Components/sht30` + `app_tem_hum.c`），`app_main` 与业务模块不动；分离模式下若接口不变，只换 `BSP/port_<dev>.c`。
+**换器件只改两处**（如 DHT11→SHT30：改 `Driver/drv_dht11.h` → `Driver/drv_sht30.h`、对应 Port、`app_tem_hum.c`）；接口不变时只换 `Port/port_<dev>.c`，`app_main` 与业务模块不动。
 
-**app_main 只做业务编排**：初始化顺序、周期调度、模块调用；不出现引脚宏、GPIO、BSP/Components 调用。
+**app_main 只做业务编排**：初始化顺序、周期调度、模块调用；不出现引脚宏、GPIO、Port/Driver 调用。
 
 **启动顺序表**：`app_main_init()` 里的 init 串必须能列成有序表（板级 → 时基 → 服务 → 业务），写进 `Docs/module-boundaries.md`；顺序错会导致"偶发不工作"。
 
@@ -291,7 +293,7 @@ typedef enum {
 
 **CMake**：给根 `CMakeLists.txt` + 模块源文件列表 + include 路径 + defines；**每模块独立 `target_sources` 或 `add_library(<module> OBJECT ...)`**，便于裁剪；确认工具链文件与链接脚本。
 
-**Keil**：给分组（App/Components/BSP/UI/Drivers/Middleware，分离模式加 `BSP/port_<dev>.c`）、include 路径（含 `Components`）、宏定义（`USE_HAL_DRIVER`、`STM32F103xB`）、C99、MicroLIB；**每模块一个分组**，移除分组即可裁剪。
+**Keil**：给分组（App/Driver/Port/UI/Drivers/Middleware；默认加 `Port/port_<dev>.c`）、include 路径（含 `Driver`、`Port`）、宏定义（`USE_HAL_DRIVER`、`STM32F103xB`）、C99、MicroLIB；**每模块一个分组**，移除分组即可裁剪。
 
 **可裁剪检查**：注释掉某模块 `.c`，只留桩，确认工程仍能链接；做不到就说明边界没切干净。
 
@@ -319,27 +321,27 @@ typedef enum {
 □ 结构体是 struct xxx，没有 typedef struct
 □ 每个变量/结构体成员都有行尾注释
 □ 无新增 extern 全局变量；状态在实例 `struct xxx_state` 或文件内 static
-□ 函数返回统一错误码（bsp_status_t）
+□ 函数返回统一错误码（port_status_t）
 □ 无长阻塞（RTOS 任务里无 HAL_Delay 大延时）
 □ 共享总线有互斥（RTOS）
 □ 中断里只用 FromISR API；ISR 只做硬读写 + 投递，不跑完整业务状态机
 □ RTOS 有资源归属矩阵：每个外设/共享缓冲的所有者任务明确
 □ 模块边界四条自检通过；启动顺序表已写入 Docs/module-boundaries.md
 □ 可裁剪：注释某模块 .c 后能链接，或已说明需要哪些桩
-□ 分离模式：`drv_<dev>.h` 无 `GPIO_TypeDef`/引脚宏/`HAL_*`；Port 才碰硬件
+□ 默认 Driver/Port 分离：`drv_<dev>.h` 无 `GPIO_TypeDef`/引脚宏/`HAL_*`；Port 才碰硬件
 □ 事件总线（如用）：事件契约/队列深度/满策略/ISR 投递/无事件环路
 □ 工厂（如用）：静态分配、返回抽象指针、换 Port 不改 App
 □ Host 测试（纯逻辑）已通过，测试代码不进目标固件
-□ 配置分层正确：引脚在 BSP/bsp_pin_map.h，业务参数在 App/app_config.h
+□ 配置分层正确：引脚在 Port/port_pin_map.h，业务参数在 App/app_config.h
 □ 引脚别名是 `<名>_GPIO_PORT` + `<名>_GPIO_PIN` 两个宏，没有 `bsp_gpio_t` 结构体
-□ `bsp_gpio_*` 参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`；组件 cfg 用 `xxx_port_ptr` + `xxx_pin`
-□ app_main 只 include app_*.h，没有 bsp_*.h / <器件>.h / GPIO 调用
-□ 其他 App 文件如需直接封装器件，可 include Components 公开头（如 app_tem_hum.c → dht11.h）
+□ `port_gpio_*` 参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`；Port 配置用 `xxx_port_ptr` + `xxx_pin`
+□ app_main 只 include app_*.h，没有 port_*.h / <器件>.h / GPIO 调用
+□ 其他 App 文件如需直接封装器件，可 include Driver 公开头和 Port 工厂声明（如 app_tem_hum.c → drv_dht11.h + port_dht11.h）
 □ 内存预算已填，.map 不超 RAM 70% / Flash 80%
-□ bsp_delay_us 基于 DWT/TIM/SysTick，无软件空循环/__NOP 校准
+□ port_delay_us 基于 DWT/TIM/SysTick，无软件空循环/__NOP 校准
 □ 裸机无 malloc/free/calloc/realloc；RTOS 优先静态创建
 □ 无 C++/class/模板；器件驱动为 C 结构体 + 函数指针
-□ Components 使用 dev/ops/cfg/state，多实例不复制代码
+□ Driver 用对象/ops；Port 用静态实例 + 工厂，多实例不复制代码
 □ 生成的 .c 都已加入构建列表
 □ 文件头注明库类型与生成日期
 ```
@@ -373,7 +375,7 @@ typedef enum {
 
 > 给不出理由的文件级变量，就是应该删掉的变量。
 
-**交付说明**：文件清单、如何加入工程、初始化调用顺序、依赖的 Components/BSP 文件、内存预算、文件作用域变量清单、已知限制。
+**交付说明**：文件清单、如何加入工程、初始化调用顺序、依赖的 Driver/Port 文件、内存预算、文件作用域变量清单、已知限制。
 
 ## 推荐项目结构
 
@@ -383,46 +385,45 @@ typedef enum {
 ├── cmake/arm-none-eabi.cmake   # CMake 工具链
 ├── MDK-ARM/                    # Keil 工程目录（Keil 时）
 │   └── <project>.uvprojx
+├── App/                        # 业务（app_main 编排 + 服务）
+│   ├── app_main.c              # 裸机入口 / RTOS 启动（只调 app_* 服务）
+│   ├── app_tasks.c/h           # RTOS 任务（如用）
+│   ├── app_common.h            # app_status_t
+│   ├── app_system.c/h          # 系统初始化：app_system_init → port_board_init
+│   ├── app_event.c/h           # 事件总线（如用：订阅/发布/分发）
+│   ├── app_tem_hum.c/h         # 温湿度服务：封装 drv_dht11
+│   ├── app_light.c/h           # 光照服务：封装 drv_bh1750
+│   ├── app_status.c/h          # 状态指示服务：封装 drv_led
+│   ├── app_time.c/h            # 时基服务：封装 port_delay
+│   ├── app_control.c/h         # 业务策略（只收业务数值）
+│   └── app_config.h            # 业务参数（阈值/周期/默认模式），不放引脚
+├── Middleware/                 # 第三方库（FreeRTOS / LVGL / FatFS）
+│   ├── FreeRTOS/
+│   └── lvgl/
+├── Driver/                      # 器件接口层（只描述能力）
+│   ├── led/drv_led.h
+│   ├── dht11/drv_dht11.h
+│   ├── bh1750/drv_bh1750.h
+│   ├── oled/drv_oled.h
+│   ├── esp8266/drv_esp8266.h
+│   └── fan/drv_fan.h
+├── Port/                        # 板级/移植层（引脚、总线、延时、器件实现）
+│   ├── port_pin_map.h           # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
+│   ├── port_config.h            # 总线/地址/时序/超时/时钟配置
+│   ├── port_board.c/h           # 板级初始化：统一调 MX_*（CubeMX 方法1）
+│   ├── port_common.h            # port_status_t 错误码
+│   ├── port_gpio.c/h            # GPIO 抽象（port/pin 参数）
+│   ├── port_delay.c/h           # 硬件延时（DWT/TIM/SysTick）
+│   ├── port_usart.c/h           # 调试串口
+│   ├── port_i2c.c/h             # 软件/硬件 I2C 总线
+│   ├── port_spi.c/h
+│   ├── port_key.c/h             # 板载按键
+│   └── port_<dev>.c/h           # 每个器件的 Port 实现 + 静态工厂（默认）
 ├── Core/                       # 启动、系统、中断
 │   ├── main.c
 │   ├── stm32f1xx_it.c
 │   └── system_stm32f1xx.c
 ├── Drivers/                    # CMSIS + HAL/StdPeriph（不动）
-├── BSP/                        # 板级支持（引脚/总线/延时/板载小件）
-│   ├── bsp_pin_map.h           # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
-│   ├── bsp_config.h            # 总线/地址/时序/超时/时钟配置
-│   ├── bsp_board.c/h           # 板级初始化：统一调 MX_*（CubeMX 方法1）
-│   ├── bsp_common.h            # bsp_status_t 错误码
-│   ├── bsp_gpio.c/h            # GPIO 抽象（port/pin 参数）
-│   ├── bsp_delay.c/h           # 硬件延时（DWT/TIM/SysTick）
-│   ├── bsp_usart.c/h           # 调试串口
-│   ├── bsp_i2c.c/h             # 软件/硬件 I2C 总线
-│   ├── bsp_spi.c/h
-│   ├── bsp_led.c/h             # 板载 LED
-│   ├── bsp_key.c/h             # 板载按键
-│   └── port_<dev>.c/h          # 分离模式：Port 实现 + 静态工厂（可选）
-├── Components/                 # 器件驱动（可复用、可多实例）
-│   ├── dht11/dht11.c/h         # 合并模式：Driver+Port 合一
-│   ├── bh1750/bh1750.c/h
-│   ├── oled/oled.c/h, oled_font.h
-│   ├── led/drv_led.h           # 分离模式：Driver 接口（不碰 HAL/引脚）
-│   ├── esp8266/esp8266.c/h
-│   └── fan/fan.c/h
-├── Middleware/                 # 第三方库（FreeRTOS / LVGL / FatFS）
-│   ├── FreeRTOS/
-│   └── lvgl/
-├── App/                        # 业务（app_main 编排 + 服务封装器件）
-│   ├── app_main.c              # 裸机入口 / RTOS 启动（只调 app_* 服务）
-│   ├── app_tasks.c/h           # RTOS 任务（如用）
-│   ├── app_common.h            # app_status_t
-│   ├── app_system.c/h          # 系统初始化：app_system_init → bsp_board_init
-│   ├── app_event.c/h           # 事件总线（如用：订阅/发布/分发）
-│   ├── app_tem_hum.c/h         # 温湿度服务：封装 Components/dht11
-│   ├── app_light.c/h           # 光照服务：封装 Components/bh1750
-│   ├── app_status.c/h          # 状态指示服务：封装 bsp_led
-│   ├── app_time.c/h            # 时基服务：封装 bsp_delay
-│   ├── app_control.c/h         # 业务策略（只收业务数值）
-│   └── app_config.h            # 业务参数（阈值/周期/默认模式），不放引脚
 ├── UI/                         # GUI 界面（如用 LVGL）
 │   ├── ui_init.c/h
 │   └── ui_home.c/h
@@ -435,39 +436,39 @@ typedef enum {
 
 | 层 | 职责 | 允许 | 禁止 |
 | --- | --- | --- | --- |
-| **app_main（主流程）** | 初始化顺序、调度、模块编排 | 调 App 业务文件（`app_*`） | 直接调 BSP/Components、include `bsp_*.h`/`<器件>.h`、碰 GPIO/寄存器/引脚宏 |
-| **App 业务/服务** | 封装器件、数据转换、控制策略、状态机 | 调 Components/BSP 函数、include 其公开头、用 Middleware | 直接操作 GPIO/寄存器、写引脚宏、把器件类型当对外接口 |
-| **Components** | 合并模式：器件协议/时序/寄存器；分离模式：Driver 接口（能力/ops） | 合并模式 include BSP 公开头；分离模式 `drv_<dev>.h` 不碰 HAL/引脚；定义 `dev/ops/cfg/state` | 写业务规则、include App/UI、定义引脚宏、依赖 Middleware；分离模式头文件出现 `GPIO_TypeDef`/`HAL_*` |
-| **BSP / Port** | 板级：引脚映射、总线、硬件延时、板载 LED/按键、板级初始化；分离模式 Port 实现 + 静态工厂 | include `Drivers`、定义引脚宏、操作寄存器/外设、实现 `port_<dev>.c` | 写器件协议、写业务规则、include App/UI/Components；Driver 抽象头放这里 |
-| **Middleware** | 第三方库（FreeRTOS、LVGL、FATFS） | 独立编译，只依赖自身移植层 | 依赖 App/Components/BSP 的业务代码；被业务代码污染 |
+| **app_main（主流程）** | 初始化顺序、调度、模块编排 | 调 App 业务文件（`app_*`） | 直接调 Port/Driver、include `port_*.h`/`<器件>.h`、碰 GPIO/寄存器/引脚宏 |
+| **App 业务/服务** | 封装器件、数据转换、控制策略、状态机 | 调 Driver/Port 函数、include 其公开头、用 Middleware | 直接操作 GPIO/寄存器、写引脚宏、把器件类型当对外接口 |
+| **Driver** | 器件接口：对象/ops/能力；纯协议逻辑可放 `drv_<dev>.c` | 定义 `struct drv_<dev>`、`ops`、统一入口；不 include HAL/引脚 | 写业务规则、include App/UI/Port、定义引脚宏、出现 `GPIO_TypeDef`/`HAL_*` |
+| **Port** | 板级/移植：引脚映射、总线、硬件延时、板级初始化、器件 ops 实现 + 静态工厂 | include `Drivers`/HAL、定义引脚宏、操作寄存器/外设、实现 `port_<dev>.c` | 写器件协议、写业务规则、include App/UI/Driver 的抽象头 |
+| **Middleware** | 第三方库（FreeRTOS、LVGL、FATFS） | 独立编译，只依赖自身移植层 | 依赖 App/Driver/Port 的业务代码；被业务代码污染 |
 | **UI** | 界面创建与刷新（基于 LVGL） | 调 Middleware（LVGL）与 App 暴露的更新接口 | 直接读传感器/引脚、做业务计算 |
 | **Core** | 启动、时钟、中断入口 | 初始化与中断分发 | 写业务逻辑 |
 
 **依赖方向**：
 
 ```
-app_main → App 业务 → Components（Driver 接口/合并驱动） → BSP（Port/总线） → Drivers
+app_main → App 业务 → Driver（drv_*.h 接口） → Port（port_*.c 实现） → Drivers
 UI → App（消息/回调）
-App/Components → Middleware API（FreeRTOS/LVGL）
-Middleware 不依赖 App/Components/BSP
-BSP 不依赖 Middleware（总线锁用空实现/弱钩子，由 App 在 RTOS 下注入互斥）
+App/Driver → Middleware API（FreeRTOS/LVGL）
+Middleware 不依赖 App/Driver/Port
+Port 不依赖 Middleware（总线锁用空实现/弱钩子，由 App 在 RTOS 下注入互斥）
 ```
 
 **解耦规则**：
 
-- **app_main 不碰 BSP/Components**：只 include `app_*.h`，不 include `bsp_*.h`/`<器件>.h`、不调用 `dht11_*`/`bsp_*`
-- **其他 App 业务文件可以包含 Components/BSP 公开头**：如 `app_tem_hum.c` include `dht11.h`；但 `app_main` 绝对不行
-- **分离模式**：App 只 include `drv_<dev>.h`；`drv_<dev>.h` 不 include BSP/HAL；`BSP/port_<dev>.c` 实现 ops + 工厂
+- **app_main 不碰 Port/Driver**：只 include `app_*.h`，不 include `port_*.h`/`<器件>.h`、不调用 `dht11_*`/`port_*`
+- **其他 App 业务文件可以包含 Driver/Port 公开头**：如 `app_tem_hum.c` include `dht11.h`；但 `app_main` 绝对不行
+- **默认分离**：App 只 include `drv_<dev>.h` + Port 工厂声明；`drv_<dev>.h` 不 include HAL/`port_pin_map.h`；`Port/port_<dev>.c` 实现 ops + 工厂
 - 温湿度这类能力封装在 `app_tem_hum.c`，对外提供 `app_tem_get()` / `app_humi_get()` / `app_tem_hum_update()`
-- 换器件（DHT11 → SHT30）只改 `Components/<器件>` 和 `app_tem_hum.c`，`app_main` 与业务层不动；分离模式接口不变时只换 Port
+- 换器件（DHT11 → SHT30）只改 `Driver/drv_<器件>.h`、`Port/port_<器件>.c` 和 `app_tem_hum.c`；接口不变时只换 Port，`app_main` 与业务层不动
 - 其他能力同理：光照 → `app_light`、状态灯 → `app_status`、时基 → `app_time`、风扇 → `app_fan`
 - 推荐业务层只依赖 App 接口（`app_tem_get`）而不是器件类型；需要直接包含时，只允许出现在 `app_main` 之外
 - 跨模块一对多通知可用事件总线（`references/event-bus.md`）；模块内部/需要返回值直接调用
 
-**引脚归属**：引脚宏只允许出现在 `BSP/bsp_pin_map.h`，不散落在器件驱动，更不允许进 App。
+**引脚归属**：引脚宏只允许出现在 `Port/port_pin_map.h`，不散落在 Driver，更不允许进 App。
 `App/app_config.h` 只放业务参数（阈值、采样周期、默认模式）；**"引脚见 App/app_config.h" 是错误写法**。
 
-**Components 归属**：器件协议/时序/寄存器操作放 `Components/<器件>/`；BSP 不写器件协议；Components 不写业务、不定义引脚宏。
+**Driver/Port 归属**：`Driver/drv_<器件>.h` 只放对象/ops/能力（纯协议逻辑可放 `drv_<器件>.c`）；`Port/port_<器件>.c` 才 include HAL/引脚并实现 ops + 工厂；Port 不写业务，Driver 不写引脚。
 
 详细版（含每个文件职责与依赖方向）见 `references/project-structure.md`。
 
@@ -476,7 +477,7 @@ BSP 不依赖 Middleware（总线锁用空实现/弱钩子，由 App 在 RTOS �
 工程由 CubeMX 生成（有 `.ioc`、`MX_*_Init`）时，采用**方法1**：
 
 1. **保留** `HAL_Init()` / `SystemClock_Config()` 在 `main.c`
-2. **外设初始化收进 BSP**：`MX_GPIO_Init` / `MX_USARTx_Init` / `MX_TIMx_Init` / `MX_ADC_Init` 由 `BSP/bsp_board_init()` 统一调用
+2. **外设初始化收进 Port**：`MX_GPIO_Init` / `MX_USARTx_Init` / `MX_TIMx_Init` / `MX_ADC_Init` 由 `Port/port_board_init()` 统一调用
 3. **main 最小化**：
 
 ```c
@@ -484,16 +485,16 @@ int main(void)
 {
     HAL_Init();
     SystemClock_Config();
-    app_main_init();      /* 内部 app_system_init() → bsp_board_init() */
+    app_main_init();      /* 内部 app_system_init() → port_board_init() */
     for (;;) {
         app_main_poll();
     }
 }
 ```
 
-4. **App 侧**：新增 `app_system.c/h`，`app_system_init()` 调 `bsp_board_init()`；`app_main_init()` 第一步调它
+4. **App 侧**：新增 `app_system.c/h`，`app_system_init()` 调 `port_board_init()`；`app_main_init()` 第一步调它
 5. **CubeMX 选项**：Project Manager → Code Generator → 勾选 **Generate peripheral initialization as a pair of .c/.h files**，否则 `MX_*` 都塞在 `main.c`
-6. **重新生成**：CubeMX 会重写 `main.c`，用 `git diff` 检查并重新应用"最小 main"补丁；BSP/App 自定义文件不受影响
+6. **重新生成**：CubeMX 会重写 `main.c`，用 `git diff` 检查并重新应用"最小 main"补丁；Port/App 自定义文件不受影响
 7. **中断**：`stm32f1xx_it.c` 保留生成的中断入口，ISR 只清标志/收发，不写业务
 
 文件归属与完整步骤见 `references/cubemx-guide.md`。
@@ -502,7 +503,7 @@ int main(void)
 
 | 对象 | 规则 | 示例 |
 | --- | --- | --- |
-| 文件 | `Components/<器件>/<器件>.c/h`、`BSP/bsp_*.c/h`、`app_<对象>.c`、`ui_<屏>.c` | `Components/dht11/dht11.c`、`BSP/bsp_delay.c`、`app_tem_hum.c` |
+| 文件 | `Driver/drv_<对象>.h`、`Port/port_*.c/h`、`app_<对象>.c`、`ui_<屏>.c` | `Driver/dht11/drv_dht11.h`、`Port/port_dht11.c`、`Port/port_delay.c`、`app_tem_hum.c` |
 | 对外函数 | `<模块>_<对象>_<动作>`（对象在前，动作在后） | `bms_cell_voltage_get()`、`dht11_read()` |
 | App 服务函数 | `app_<对象>_<动作>` | `app_tem_get()`、`app_humi_get()`、`app_status_set_fault()` |
 | 初始化函数 | `<模块>_init()` | `dht11_init()`、`app_tem_hum_init()` |
@@ -519,7 +520,7 @@ int main(void)
 | 枚举类型 | typedef 类型名 `_t` | `system_mode_t` |
 | 枚举成员 | 全大写 + 下划线 | `SYSTEM_MODE_AUTO` |
 | 宏 | 全大写 + 下划线 | `DHT11_DATA_PIN`、`BMS_MAX_VOLTAGE` |
-| 错误码 | `bsp_status_t` + `BSP_*` | `BSP_OK`、`BSP_ERR_TIMEOUT` |
+| 错误码 | `port_status_t` + `PORT_*` | `PORT_OK`、`PORT_ERR_TIMEOUT` |
 | 任务函数 | `vTask<名>` | `vTaskSensor` |
 | 队列/信号量 | `g_<名>_queue` / `g_<名>_mutex` | `g_sensor_queue` |
 | LVGL 对象 | `ui_<屏>_<控件>` | `ui_home_label_temp` |
@@ -552,11 +553,11 @@ struct dht11_data *p_data;               /* 采样数据指针 */
 ```c
 /**
  * @file    dht11.c
- * @brief   DHT11 温湿度传感器驱动（Components 层）
+ * @brief   DHT11 温湿度传感器驱动（Driver 层）
  * @author  <团队/作者>
  * @date    2026-03-01
  * @version 1.0.0
- * @note    基于 STM32F103 HAL 库；通过 bsp_gpio/bsp_delay_us 访问硬件
+ * @note    基于 STM32F103 HAL 库；通过 port_gpio/port_delay_us 访问硬件
  */
 ```
 
@@ -566,10 +567,10 @@ struct dht11_data *p_data;               /* 采样数据指针 */
 /**
  * @brief  读取一次温湿度
  * @param  p_out 输出数据（温度/湿度/时间戳）
- * @retval BSP_OK 成功；BSP_ERR_TIMEOUT 无响应；BSP_ERR_CRC 校验失败
- * @note   两次读取间隔需 ≥1s；内部使用 bsp_delay_us 实现时序
+ * @retval PORT_OK 成功；PORT_ERR_TIMEOUT 无响应；PORT_ERR_CRC 校验失败
+ * @note   两次读取间隔需 ≥1s；内部使用 port_delay_us 实现时序
  */
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
+port_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 ```
 
 **结构体/枚举**：`@brief` 说明用途，成员用行尾注释；结构体用 `struct xxx`，不 typedef。
@@ -601,8 +602,8 @@ uint8_t ret;                         /* 函数返回值 */
 | --- | --- | --- |
 | GPIO 置位 | `HAL_GPIO_WritePin` | `GPIO_SetBits` |
 | 时钟 | `__HAL_RCC_GPIOA_CLK_ENABLE()` | `RCC_APB2PeriphClockCmd` |
-| 毫秒延时 | `HAL_Delay` | `DelayMs`（BSP） |
-| 微秒延时 | 定时器/`DelayUs`（BSP） | `DelayUs`（BSP） |
+| 毫秒延时 | `HAL_Delay` | `DelayMs`（Port） |
+| 微秒延时 | 定时器/`DelayUs`（Port） | `DelayUs`（Port） |
 | 串口发送 | `HAL_UART_Transmit` | `USART_SendData` + 等 TXE |
 | 串口接收中断 | `HAL_UART_Receive_IT` + 回调 | `USART_ITConfig` + `USARTx_IRQHandler` |
 | PWM | `HAL_TIM_PWM_Start` + `__HAL_TIM_SET_COMPARE` | `TIM_Cmd` + `TIM_SetCompareX` |
@@ -620,7 +621,7 @@ uint8_t ret;                         /* 函数返回值 */
 - **ISR**：只做硬读写 + 投递，用 `FromISR` 版本；不跑完整业务状态机
 - **资源归属**：每个外设/共享缓冲有所有者任务；其它任务只发请求，不直接读写
 - **时间架构**：任务延时 / 队列超时 / 软件定时器 / 硬件定时器选型统一，不混用多套写法
-- **延时**：任务里用 `vTaskDelay`/`osDelay`；器件时序必须用 `bsp_delay_us()`（DWT/TIM/SysTick），禁止软件空循环
+- **延时**：任务里用 `vTaskDelay`/`osDelay`；器件时序必须用 `port_delay_us()`（DWT/TIM/SysTick），禁止软件空循环
 - **堆**：优先静态创建（`xTaskCreateStatic`、静态队列）；必须用堆时 `configTOTAL_HEAP_SIZE` 至少 8KB（含 LVGL 时 16KB+），并写入内存预算
 - **看门狗**：任务喂狗或空闲钩子，别在中断喂
 
@@ -641,7 +642,7 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 ## 构建集成要点
 
 - **CMake**：`arm-none-eabi` 工具链文件、`-mcpu=cortex-m3 -mthumb`、链接脚本、`-Wl,--gc-sections`、`-specs=nano.specs`；源文件显式列出或按目录收集；**每模块独立 `target_sources`/OBJECT 库**；defines 含 `USE_HAL_DRIVER`、`STM32F103xB`
-- **Keil**：分组与目录一致；**每模块一个分组**便于裁剪；include 路径含 `Core/Inc`、`Drivers/...`、`BSP`、`App`、`UI`、`Middleware`；C99；MicroLIB；启动文件选对型号
+- **Keil**：分组与目录一致；**每模块一个分组**便于裁剪；include 路径含 `Core/Inc`、`Drivers/...`、`Port`、`App`、`UI`、`Middleware`；C99；MicroLIB；启动文件选对型号
 - 生成后把"需要手动做的事"列清楚（Keil 新建工程、添加文件、选启动文件）
 - 生成后做一次"移除模块 `.c` + 桩"的链接检查
 
@@ -649,27 +650,27 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 
 ### references/
 - `project-structure.md`：项目结构详解（CMake/Keil × 裸机/RTOS × GUI），目录职责与依赖方向
-- `cubemx-guide.md`：CubeMX 方法1（保留 HAL_Init/SystemClock，MX_* 收进 bsp_board，main 最小化，重新生成流程）
+- `cubemx-guide.md`：CubeMX 方法1（保留 HAL_Init/SystemClock，MX_* 收进 port_board，main 最小化，重新生成流程）
 - `naming-and-comments.md`：命名规范（图1：snake_case + 前缀、struct 不 typedef、指针前缀）、注释模板、变量行注释、好/坏例子
 - `architecture-constraints.md`：生成前架构约束（无 extern 全局/static 状态/接口先行/ISR 共享说明/不用 malloc）、AI 自审清单、文件作用域变量说明
 - `module-boundaries.md`：模块边界四条、高内聚/低耦合/单向依赖、启动顺序表、可裁剪检查、反模式
-- `driver-port-split.md`：合并模式 vs Driver/Port 分离、文件边界、静态工厂、迁移步骤
+- `driver-port-split.md`：Driver/Port 分离（默认）与合并模式（兼容）、文件边界、静态工厂、迁移步骤
 - `event-bus.md`：事件契约、同步/异步、ISR 投递、队列/背压、事件环路、自检
 - `host-testing.md`：host 测试目录、HAL 桩、fake、gcc 编译、测什么/不测什么
 - `build-systems.md`：CMakeLists 模板、工具链、链接脚本、Keil 分组/包含/宏/启动文件
 - `rtos-guide.md`：FreeRTOS 任务/队列/互斥/ISR/堆、资源归属矩阵、时间架构，RT-Thread 与 Zephyr 差异
 - `gui-guide.md`：LVGL 移植清单、tick/flush/输入/线程安全、屏幕文件模板
-- `driver-patterns.md`：器件驱动模式（C 面向对象 dev/ops/cfg/state、多实例、硬件延时、总线锁、超时、非阻塞）
+- `driver-patterns.md`：Driver 接口 + Port 实现（C 面向对象对象/ops + 静态工厂、多实例、硬件延时、超时）
 - `memory-and-oop.md`：内存预估（Flash/RAM/栈/堆/实例）、C 面向对象写法、动态内存规则
 - `module-catalog.md`：常见模块（OLED/DHT11/超声波/MPU6050/ESP8266/舵机/继电器/按键/ADC）协议、时序、必备函数、坑点
-- `case-study-fan.md`：温控风扇两套生成示例（Keil+裸机 与 CMake+FreeRTOS+LVGL）
+- `case-study-fan.md`：温控风扇两套生成示例（合并模式，仅历史参考；新项目默认 Driver/Port 分离）
 
 ### assets/
 - `convention-sheet.md`：《工程约定书》模板（结构/命名/注释/构建/集成/驱动模式/启动表/host 测试）
-- `component_template.h` / `component_template.c`：合并模式器件驱动骨架（dev/ops/cfg/state、多实例、硬件延时）
+- `combined_driver_template.h` / `combined_driver_template.c`：合并模式器件驱动骨架（dev/ops/cfg/state、多实例、硬件延时）
 - `drv_template.h` / `port_template.c` / `port_template.h`：分离模式 Driver 接口 + Port 实现 + 静态工厂
 - `test_template.c` / `run_host_tests.ps1`：host 测试模板与一键脚本
-- `bsp_delay_dwt.c` / `bsp_delay_dwt.h`：硬件延时模板（DWT CYCCNT + HAL_Delay）
+- `port_delay_dwt.c` / `port_delay_dwt.h`：硬件延时模板（DWT CYCCNT + HAL_Delay）
 - `app_main_bare.c` / `app_main_rtos.c`：裸机与 RTOS 入口模板
 - `ui_screen_template.c` / `ui_screen_template.h`：LVGL 屏幕模板
 - `CMakeLists.template.txt`：CMake 根模板
@@ -679,12 +680,12 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - **必须先问构建/RTOS/GUI**：顺序固定（构建 → 裸机/RTOS → RTOS 类型 → GUI → GUI 框架），别跳
 - **约定书未确认不写代码**：结构、命名、注释先定，避免返工
 - **接口先行**：先生成 `.h` 并确认，再写 `.c`
-- **App 可以用 Components/BSP 头，但 app_main 不行**：`app_tem_hum.c` 可 include `dht11.h`，`app_main.c` 只能 include `app_*.h`
+- **App 只 include Driver 头**：`app_tem_hum.c` 可 include `drv_dht11.h`；Port 头只用于初始化/工厂，不把 Port 类型当业务接口；`app_main.c` 只能 include `app_*.h`
 - **UI 来源先确认**：用户提供设计稿就按图还原；AI 生成先出界面清单让用户确认
-- **CubeMX 工程按方法1**：main 只留 HAL_Init/SystemClock/app_main；`MX_*` 收进 `bsp_board_init()`；重新生成后重放 main 补丁
+- **CubeMX 工程按方法1**：main 只留 HAL_Init/SystemClock/app_main；`MX_*` 收进 `port_board_init()`；重新生成后重放 main 补丁
 - **结构体不 typedef**：统一 `struct xxx`，函数参数写 `struct xxx *p_out`
 - **模块边界四条**：一句话职责、可移除、只看头文件、内部可改；两条答否就收紧接口
-- **Driver 头不碰硬件**：分离模式 `drv_<dev>.h` 禁止 `GPIO_TypeDef`/引脚宏/`HAL_*`；Port 才碰
+- **Driver 头不碰硬件**：默认 `drv_<dev>.h` 禁止 `GPIO_TypeDef`/引脚宏/`HAL_*`；Port 才碰
 - **事件/工厂按需**：跨模块一对多用事件总线；多实例/多板用工厂；简单项目直接调用/静态实例
 - **RTOS 资源有主人**：一个外设一个所有者任务；ISR 只硬读写 + 投递
 - **纯逻辑要 host 测**：状态机/协议/格式化/消抖用 gcc + HAL 桩，测试代码不进固件
@@ -693,7 +694,7 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - **写代码前先估内存**：出 `Docs/memory-budget.md`；RAM ≤70%、Flash ≤80%，不够先砍功能/换型号
 - **C 面向对象**：内存足够 **且** 满足多实例/可替换实现/需桩测试/跨板复用之一时用 dev/ops/cfg/state；单实现/硬实时最短路径直接 Port，不为 OOP 而 OOP；**只能用 C，禁止 C++**
 - **裸机禁止动态内存**：不用 `malloc/free`；RTOS 优先静态创建
-- **延时必须硬件**：`bsp_delay_us()` 基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
+- **延时必须硬件**：`port_delay_us()` 基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
 - **引脚不自行发挥**：与硬件搭建文档逐条对齐；不一致就停
 - **库类型不猜**：检测不到就问；混库是编译失败的头号原因
 - **时序敏感模块先解决硬件 us 延时**：DHT11/DS18B20/超声波没有硬件 us 延时就是废代码
@@ -716,13 +717,13 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - 用 `typedef struct { ... } xxx_t;` 给结构体取别名（要求直接用 `struct xxx`）
 - 新增 `extern` 全局变量让别的模块直接访问
 - App 层直接操作 GPIO，或把引脚宏散落到业务逻辑（实例配置通过 `_GPIO_PORT` / `_GPIO_PIN` 传参除外）
-- 把引脚打包成 `bsp_gpio_t` 结构体，或 BSP GPIO 接口用结构体传参（应用 `(port, pin)`）
+- 把引脚打包成 `bsp_gpio_t` 结构体，或 Port GPIO 接口用结构体传参（应用 `(port, pin)`）
 - 引脚别名只写一个 `{ GPIOx, GPIO_PIN_n }` 复合宏（应拆成 `_GPIO_PORT` + `_GPIO_PIN`）
-- `app_main` 直接 include `bsp_*.h`/`<器件>.h` 或调用 `dht11_*`/`bsp_*`（应先经 App 业务文件）
-- 把引脚定义放进 `App/app_config.h`（应在 `BSP/bsp_pin_map.h`）
-- 把器件驱动（DHT11/BH1750/OLED）放进 BSP（应在 `Components/<器件>/`）
-- Components 里写业务规则、定义引脚宏或 include App/UI
-- Middleware 里写业务代码或直接依赖 App/Components/BSP
+- `app_main` 直接 include `port_*.h`/`<器件>.h` 或调用 `dht11_*`/`port_*`（应先经 App 业务文件）
+- 把引脚定义放进 `App/app_config.h`（应在 `Port/port_pin_map.h`）
+- 把器件驱动（DHT11/BH1750/OLED）放进 Port（应在 `Driver/<器件>/`）
+- Driver 里写业务规则、定义引脚宏或 include App/UI
+- Middleware 里写业务代码或直接依赖 App/Driver/Port
 - 用软件空循环/`__NOP` 校准做延时（必须 DWT/TIM/SysTick）
 - 写代码前不估 Flash/RAM，直接堆功能
 - 裸机使用 `malloc/free`，或 RTOS 无节制用堆
@@ -732,7 +733,7 @@ emWin/TouchGFX 为商业库，生成时只给对接桩与目录约定，不复�
 - 循环 include：`A.h` 包含 `B.h`，`B.h` 又包含 `A.h`
 - 配置散落：采样周期在 `dht11.c`、`freertos.c`、`modbus` 各写一份
 - ISR 里解析协议、刷 UI、跑完整业务状态机
-- 分离模式 `drv_<dev>.h` 里出现 `GPIO_TypeDef`、引脚宏或 `HAL_*`
+- `drv_<dev>.h` 里出现 `GPIO_TypeDef`、引脚宏或 `HAL_*`（默认分离模式应只在 Port）
 - 简单项目硬加事件总线/工厂，或为了"设计模式"把简单函数拆成策略族
 - 事件总线没有事件契约/队列深度/满策略，或形成 A→B→A 事件风暴
 - 只拆文件不拆依赖：文件变多，全局变量和互相 include 更多

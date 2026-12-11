@@ -38,11 +38,11 @@ struct event {
 ```c
 typedef void (*event_handler_t)(const struct event *p_event, void *p_user);
 
-bsp_status_t event_bus_init(void);
-bsp_status_t event_subscribe(event_id_t id, event_handler_t handler, void *p_user);
-bsp_status_t event_publish(const struct event *p_event);          /* 任务上下文 */
-bsp_status_t event_publish_from_isr(const struct event *p_event); /* 中断上下文 */
-bsp_status_t event_dispatch(void);                                /* 裸机主循环/RTOS 任务 */
+port_status_t event_bus_init(void);
+port_status_t event_subscribe(event_id_t id, event_handler_t handler, void *p_user);
+port_status_t event_publish(const struct event *p_event);          /* 任务上下文 */
+port_status_t event_publish_from_isr(const struct event *p_event); /* 中断上下文 */
+port_status_t event_dispatch(void);                                /* 裸机主循环/RTOS 任务 */
 ```
 
 - 订阅表静态数组，固定最大订阅数，不 malloc

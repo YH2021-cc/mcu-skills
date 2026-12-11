@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 高内聚 | 同一模块围绕同一件事 | 把 Modbus 寄存器写入塞进 DHT11 时序函数 |
 | 低耦合 | 少共享全局、少 include 实现文件 | A 模块直接读 B 模块的 static 变量 |
-| 单向依赖 | App → 服务 → 驱动/Port → HAL | BSP 里 include LVGL |
+| 单向依赖 | App → 服务 → 驱动/Port → HAL | Port 里 include LVGL |
 | 接口稳定、实现可换 | 上层只认语义接口 | 业务文件直接写 `GPIOA/GPIO_PIN_5` |
 | 数据单向流动 | 采集 → AppData → 协议/显示读取 | 三处都能改同一个 LED |
 
@@ -28,7 +28,7 @@
 - **头文件即契约**：未在 `.h` 声明的函数一律视为内部实现
 - **少暴露全局变量**：用 `Module_SetXxx/GetXxx`，不用 `extern g_xxx`
 - **配置与逻辑分离**：缓冲区长度、默认等级、周期放 `xxx_config.h`
-- **错误码统一**：驱动返回 `bsp_status_t`/枚举，业务层决定填 0、保持上次值或报警
+- **错误码统一**：驱动返回 `port_status_t`/枚举，业务层决定填 0、保持上次值或报警
 - **初始化顺序写清楚**：`Module_Init()` 在 `HAL_xxx_Init()` 之后、RTOS 启动前/后
 - **启动顺序表**：`main` / `App_Init` 里的 init 串必须能列成一张有序表
 
@@ -36,9 +36,9 @@
 
 | 顺序 | 初始化 | 依赖 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `bsp_board_init()` | HAL/时钟 | 板级时钟、GPIO、延时 |
-| 2 | `app_time_init()` | bsp_board | 1ms 时基 |
-| 3 | `app_<服务>_init()` | bsp/Components | 每个服务按依赖排序 |
+| 1 | `port_board_init()` | HAL/时钟 | 板级时钟、GPIO、延时 |
+| 2 | `app_time_init()` | port_board | 1ms 时基 |
+| 3 | `app_<服务>_init()` | bsp/Driver | 每个服务按依赖排序 |
 | 4 | `app_<业务>_init()` | 服务 | 状态机/策略最后 |
 | 5 | `app_main_poll()` | 全部 | 进入超级循环/任务 |
 

@@ -21,14 +21,14 @@ set(APP_SRC
     Core/system_stm32f1xx.c
     App/app_main.c
     App/app_tasks.c
-    BSP/bsp_gpio.c
-    BSP/bsp_delay.c
-    BSP/bsp_usart.c
-    BSP/bsp_i2c.c
-    BSP/bsp_led.c
-    Components/dht11/dht11.c
-    Components/bh1750/bh1750.c
-    Components/oled/oled.c
+    Port/port_gpio.c
+    Port/port_delay.c
+    Port/port_usart.c
+    Port/port_i2c.c
+    Port/port_led.c
+    Port/port_dht11.c
+    Port/port_bh1750.c
+    Port/port_oled.c
 )
 
 # 按需追加 RTOS / GUI
@@ -36,16 +36,16 @@ set(APP_SRC
 
 # 可裁剪：每模块独立 target_sources / OBJECT 库；
 # 若改为 OBJECT 库，把对应 .c 从 APP_SRC 移除，避免重复编译
-# add_library(comp_dht11 OBJECT Components/dht11/dht11.c)
-# add_library(bsp_core OBJECT BSP/bsp_gpio.c BSP/bsp_delay.c BSP/bsp_usart.c)
+# add_library(port_dht11 OBJECT Port/port_dht11.c)
+# add_library(port_core OBJECT Port/port_gpio.c Port/port_delay.c Port/port_usart.c)
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
     Core/Inc
     App
-    BSP
-    Components
+    Port
+    Driver
     Drivers/CMSIS/Include
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/STM32F1xx_HAL_Driver/Inc
@@ -107,15 +107,15 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 ```
 Application   : Core/main.c, Core/stm32f1xx_it.c, App/*.c（含 app_event.c 如用）
-Components    : Components/<dev>/*.c（合并驱动或 Driver 通用逻辑）
-BSP           : BSP/*.c（板级：引脚/总线/延时/板载小件/port_<dev>.c）
+Driver        : Driver/<dev>/*.c（仅 Driver 通用逻辑；接口为 drv_<dev>.h）
+Port          : Port/*.c（板级：引脚/总线/延时/port_<dev>.c 实现）
 Drivers       : CMSIS, STM32F1xx_HAL_Driver（或 StdPeriph）
 Middleware    : FreeRTOS（如用）、lvgl（如用）
 Doc           : 可选
 tests/host    : 不加入目标工程
 ```
 
-> 每个器件一个子分组（`Components/dht11`、`BSP/port_led`），移除分组即可裁剪；不要把所有 `.c` 堆在一个组里。
+> 每个器件一个子分组（`Driver/dht11`、`Port/port_led`），移除分组即可裁剪；不要把所有 `.c` 堆在一个组里。
 
 ### 2. Options for Target 必设项
 
@@ -133,8 +133,8 @@ tests/host    : 不加入目标工程
 ```
 Core/Inc
 App
-BSP
-Components
+Port
+Driver
 UI
 Drivers/CMSIS/Include
 Drivers/CMSIS/Device/ST/STM32F1xx/Include
@@ -152,8 +152,8 @@ Middleware/lvgl
 ### 4. 添加生成文件
 
 1. 右键分组 → Add Existing Files
-2. 把新 `BSP/bsp_*.c`、`BSP/port_<dev>.c` 加到 `BSP` 组；`Components/<器件>/<器件>.c` 或 `drv_<器件>.c` 加到 `Components` 组
-3. 头文件加入 Include Paths（`BSP`、`Components`、`App` 目录级，不是逐个文件）
+2. 把新 `Port/port_*.c`、`Port/port_<dev>.c` 加到 `Port` 组；`Driver/<器件>/drv_<器件>.c`（如有通用逻辑）加到 `Driver` 组；接口 `.h` 不必加文件，靠 Include Paths
+3. 头文件加入 Include Paths（`Port`、`Driver`、`App` 目录级，不是逐个文件）
 4. 编译，看是否有 `undefined symbol`（多半是没加 .c 或没加 include）
 5. 看 `.map`：Flash/RAM 是否超预算（F103C8T6：64KB/20KB）
 
@@ -174,7 +174,7 @@ Middleware/lvgl
 
 - [ ] 启动文件在工程里
 - [ ] 链接脚本/Scatter 与型号匹配
-- [ ] include 路径覆盖 `App`、`BSP`
+- [ ] include 路径覆盖 `App`、`Port`
 - [ ] defines 与库类型一致（HAL 才加 `USE_HAL_DRIVER`）
 - [ ] 所有生成的 `.c` 已加入构建
 - [ ] RTOS/GUI 的源与配置目录已加入

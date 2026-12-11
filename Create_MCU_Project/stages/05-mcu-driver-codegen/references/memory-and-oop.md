@@ -58,63 +58,61 @@
 
 **做法**：结构体 + 函数指针虚表 + 实例，全部 C 语言，不用 C++。
 
-> 引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；**禁止 `bsp_gpio_t` 结构体**；BSP GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。
-> 分离模式下，`drv_<dev>.h` 不出现 `GPIO_TypeDef`/引脚宏/HAL；这些只放 `BSP/port_<dev>.c`（见 `driver-port-split.md`）。
+> 引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；**禁止 `bsp_gpio_t` 结构体**；Port GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。
+> 分离模式下，`drv_<dev>.h` 不出现 `GPIO_TypeDef`/引脚宏/HAL；这些只放 `Port/port_<dev>.c`（见 `driver-port-split.md`）。
 
 ```c
-/* 配置（通常 static const，放 Flash） */
-struct dht11_cfg {
-    GPIO_TypeDef *data_port_ptr;   /* 数据脚端口，来自 BSP */
-    uint16_t data_pin;             /* 数据脚引脚，来自 BSP */
-    uint32_t timeout_ms;           /* 超时，单位 ms */
+/* Driver/dht11/drv_dht11.h：只描述能力，不含引脚/HAL */
+struct dht11_data {
+    float temp_c;       /* 温度，单位℃ */
+    float humi_pct;     /* 湿度，单位%RH */
+    uint32_t tick_ms;   /* 采样时间戳，单位 ms */
 };
 
-/* 实例状态（放 RAM） */
-struct dht11_state {
-    uint8_t is_ready;       /* 1=初始化完成 */
-    uint32_t last_read_ms;  /* 上次读取时刻 */
-    uint16_t err_count;     /* 连续错误计数 */
+struct drv_dht11;
+
+struct drv_dht11_ops {
+    port_status_t (*init)(struct drv_dht11 *p_self);
+    port_status_t (*read)(struct drv_dht11 *p_self, struct dht11_data *p_out);
 };
 
-struct dht11_dev;
-
-/* 虚表（static const，放 Flash） */
-struct dht11_ops {
-    bsp_status_t (*init)(struct dht11_dev *p_self);
-    bsp_status_t (*read)(struct dht11_dev *p_self, struct dht11_data *p_out);
+struct drv_dht11 {
+    const struct drv_dht11_ops *ops_ptr;   /* 虚表 */
 };
-
-/* 实例（放 RAM） */
-struct dht11_dev {
-    const struct dht11_ops *ops;    /* 虚表 */
-    const struct dht11_cfg *cfg;    /* 配置 */
-    struct dht11_state state;       /* 状态 */
-};
-
-bsp_status_t dht11_init(struct dht11_dev *p_self, const struct dht11_cfg *cfg);
-bsp_status_t dht11_read(struct dht11_dev *p_self, struct dht11_data *p_out);
 ```
-
-### 多实例
 
 ```c
-static struct dht11_dev s_dht11_room;   /* 室内 */
-static struct dht11_dev s_dht11_out;    /* 室外 */
-
-static const struct dht11_cfg s_cfg_room = {
-    .data_port_ptr = DHT11_ROOM_GPIO_PORT,
-    .data_pin = DHT11_ROOM_GPIO_PIN,
-    .timeout_ms = 10,
-};
-static const struct dht11_cfg s_cfg_out = {
-    .data_port_ptr = DHT11_OUT_GPIO_PORT,
-    .data_pin = DHT11_OUT_GPIO_PIN,
-    .timeout_ms = 10,
+/* Port/port_dht11.c：引脚/状态/工厂都在 Port */
+struct port_dht11 {
+    struct drv_dht11 base;          /* 必须是首成员 */
+    GPIO_TypeDef *data_port_ptr;    /* 数据脚端口 */
+    uint16_t data_pin;              /* 数据脚引脚 */
+    uint32_t timeout_ms;            /* 超时 */
+    struct dht11_data last;         /* 最近一次采样 */
+    uint8_t is_ready;               /* 1=初始化完成 */
 };
 
-dht11_init(&s_dht11_room, &s_cfg_room);
-dht11_init(&s_dht11_out, &s_cfg_out);
+static struct port_dht11 s_dht11_room;   /* 室内，静态实例 */
+static struct port_dht11 s_dht11_out;    /* 室外 */
+
+static const struct drv_dht11_ops s_dht11_ops = {
+    .init = prv_dht11_init,
+    .read = prv_dht11_read,
+};
+
+struct drv_dht11 *port_dht11_create_room(void)
+{
+    s_dht11_room.base.ops_ptr = &s_dht11_ops;
+    s_dht11_room.data_port_ptr = DHT11_ROOM_GPIO_PORT;
+    s_dht11_room.data_pin = DHT11_ROOM_GPIO_PIN;
+    s_dht11_room.timeout_ms = 10U;
+    return &s_dht11_room.base;
+}
 ```
+
+- Driver 头不出现 `GPIO_TypeDef`/引脚；实例大小按 `sizeof(struct port_dht11)` 计
+- 多实例：Port 内静态实例数组，工厂返回 `struct drv_dht11 *`
+- App 只 include `drv_dht11.h`
 
 ### 内存紧张时
 
@@ -133,12 +131,12 @@ dht11_init(&s_dht11_out, &s_cfg_out);
 ## 六、硬件延时（禁止软件延时）
 
 - **禁止**空循环校准：`for(i=0;i<n;i++);`、`__NOP()` 循环、`while(delay--);`
-- `bsp_delay_us()` 必须基于 **DWT / TIM / SysTick** 等硬件计数
-- `bsp_delay_ms()` 用 `HAL_Delay`、SysTick 或同一硬件定时器
-- RTOS 任务里的"毫秒级等待"用 `vTaskDelay`；器件位时序仍用 `bsp_delay_us()`
+- `port_delay_us()` 必须基于 **DWT / TIM / SysTick** 等硬件计数
+- `port_delay_ms()` 用 `HAL_Delay`、SysTick 或同一硬件定时器
+- RTOS 任务里的"毫秒级等待"用 `vTaskDelay`；器件位时序仍用 `port_delay_us()`
 - 交付时说明用了哪种硬件延时、时钟源、精度
 
-模板见 `assets/bsp_delay_dwt.c` / `assets/bsp_delay_dwt.h`。
+模板见 `assets/port_delay_dwt.c` / `assets/port_delay_dwt.h`。
 
 ## 七、自检
 
@@ -146,5 +144,5 @@ dht11_init(&s_dht11_out, &s_cfg_out);
 - [ ] 器件驱动采用 C 面向对象（内存足够时）
 - [ ] 多实例通过 `dev/cfg/state` 分离，无全局单例冲突
 - [ ] 裸机无 malloc；RTOS 静态优先
-- [ ] `bsp_delay_us` 基于 DWT/TIM/SysTick，无软件延时
+- [ ] `port_delay_us` 基于 DWT/TIM/SysTick，无软件延时
 - [ ] 实例/缓冲大小有依据

@@ -3,7 +3,7 @@
  * @brief   FreeRTOS 应用入口：初始化、创建队列/互斥/任务
  * @author  [作者]
  * @date    [YYYY-MM-DD]
- * @note    app_main 不直接调 BSP/Components；任务优先级：控制 > 传感 > 通信 > UI
+ * @note    app_main 不直接调 Port/Driver；任务优先级：控制 > 传感 > 通信 > UI
  */
 #include "app_main.h"
 #include "app_system.h"
@@ -29,7 +29,7 @@ static void vTaskUI(void *p_arg);
 /* ==================== 入口 ==================== */
 void app_main(void)
 {
-    app_system_init();      /* 内部 bsp_board_init() */
+    app_system_init();      /* 内部 port_board_init() */
 
     /* 生产环境优先用 xQueueCreateStatic / xTaskCreateStatic，避免堆碎片 */
     g_sensor_queue = xQueueCreate(8U, sizeof(struct app_sensor_data));
