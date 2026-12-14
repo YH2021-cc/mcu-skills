@@ -1,6 +1,7 @@
-# 器件驱动模式（Driver 接口 + Port 实现）
+# 器件驱动模式（旧 Driver 接口 + Port 实现，兼容参考）
 
-> 默认架构：`Driver/drv_<dev>.h` 只描述能力；`Port/port_<dev>.c` 才碰 HAL/引脚并实现 ops。
+> **旧模型**：`Driver/drv_<dev>.h` 只描述能力；`Port/port_<dev>.c` 碰 HAL/引脚并实现 ops。
+> **新项目默认**：`Port` = BSP 板级；`Driver/<dev>/drv_<dev>.c/h` = 板外芯片驱动；状态在调用方句柄；见 `driver-port-split.md` + `driver_handle_template.c/h`。
 > 用 C 结构体 + 函数指针实现"对象"，不依赖 C++；延时必须用硬件延时（DWT/TIM/SysTick），禁止软件空循环。
 > **引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；禁止把端口/引脚打包成任何结构体；Port GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。**
 
@@ -191,10 +192,10 @@ typedef enum {
 
 ## 八、自检
 
-- [ ] 新项目默认 Driver/Port 分离，`drv_<dev>.h` 不碰 HAL/引脚
+- [ ] 本文是旧模型；新项目看 driver-port-split.md：Port=BSP、Driver=板外芯片、句柄模式
 - [ ] Port 文件才 include HAL/`port_pin_map.h`
 - [ ] App 只 include Driver 头，不直接操作 GPIO
-- [ ] ops 表 `static const`，对象静态实例，不 malloc
+- [ ] 旧模型参考：ops 表 `static const`；新项目 Driver 状态在调用方句柄（见 driver-port-split）
 - [ ] 引脚用 `_GPIO_PORT` / `_GPIO_PIN` 两个别名，无引脚结构体
 - [ ] 位时序用 `port_delay_us()`，所有等待有超时
 - [ ] 多实例状态独立，大小计入内存预算

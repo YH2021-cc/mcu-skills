@@ -14,7 +14,7 @@
 ### 1. 工程文件
 
 ```
-Middleware/FreeRTOS/
+ThirdParty/FreeRTOS/          # CubeMX 固定为 Middleware/FreeRTOS 时可在约定书写映射
 ├── Source/
 │   ├── tasks.c / queue.c / list.c / timers.c / event_groups.c
 │   ├── portable/GCC/ARM_CM3/（CMake）或 RVDS/ARM_CM3/（Keil）

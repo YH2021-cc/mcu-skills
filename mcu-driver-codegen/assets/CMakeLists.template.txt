@@ -17,22 +17,22 @@ set(APP_SRC
     Port/port_delay.c
     Port/port_usart.c
     Port/port_led.c
-    Port/port_dht11.c
-    Port/port_oled.c
+    Driver/dht11/drv_dht11.c
+    Driver/oled/drv_oled.c
     Config/startup_stm32f103xb.s
 )
 
 # 需要 RTOS 时取消注释
 # list(APPEND APP_SRC
-#     Middleware/FreeRTOS/Source/tasks.c
-#     Middleware/FreeRTOS/Source/queue.c
-#     Middleware/FreeRTOS/Source/list.c
-#     Middleware/FreeRTOS/Source/portable/GCC/ARM_CM3/port.c
-#     Middleware/FreeRTOS/Source/portable/MemMang/heap_4.c
+#     ThirdParty/FreeRTOS/Source/tasks.c
+#     ThirdParty/FreeRTOS/Source/queue.c
+#     ThirdParty/FreeRTOS/Source/list.c
+#     ThirdParty/FreeRTOS/Source/portable/GCC/ARM_CM3/port.c
+#     ThirdParty/FreeRTOS/Source/portable/MemMang/heap_4.c
 # )
 
 # 需要 LVGL 时取消注释
-# file(GLOB_RECURSE LVGL_SRC Middleware/lvgl/src/*.c)
+# file(GLOB_RECURSE LVGL_SRC ThirdParty/lvgl/src/*.c)
 # list(APPEND APP_SRC ${LVGL_SRC})
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
@@ -42,12 +42,14 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     App
     Port
     Driver
+    Common
+    ThirdParty
     Drivers/CMSIS/Include
     Drivers/CMSIS/Device/ST/STM32F1xx/Include
     Drivers/STM32F1xx_HAL_Driver/Inc
-    # Middleware/FreeRTOS/Source/include
-    # Middleware/FreeRTOS/Source/portable/GCC/ARM_CM3
-    # Middleware/lvgl
+    # ThirdParty/FreeRTOS/Source/include
+    # ThirdParty/FreeRTOS/Source/portable/GCC/ARM_CM3
+    # ThirdParty/lvgl
 )
 
 target_compile_definitions(${PROJECT_NAME}.elf PRIVATE

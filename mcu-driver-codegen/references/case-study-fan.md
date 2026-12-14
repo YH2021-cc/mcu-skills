@@ -1,6 +1,6 @@
 # 案例：智能温控风扇（两套生成方案）
 
-> 注意：本案例是**合并模式**示例（Driver+Port 合一），便于展示完整代码；新项目默认 Driver/Port 分离（`Driver/drv_<dev>.h` + `Port/port_<dev>.c`），见 `driver-patterns.md`。
+> 注意：本案例是**旧接口/Port 模型**示例（Driver 接口 + Port 实现），仅历史参考；新项目按 Port=BSP、Driver=板外芯片（句柄模式），见 `driver-port-split.md`。
 
 输入：硬件搭建文档（引脚表）+ 功能拆解（模块卡片）。
 模块：DHT11、OLED、模块化风扇（PWM）、按键×3、蜂鸣器、电位器、ESP8266。

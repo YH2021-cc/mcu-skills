@@ -1,6 +1,7 @@
 # 示例工程：baremetal-layered（STM32F103 裸机分层）
 
 > 这是作者本机的参考工程 `D:\baremetal-layered`，用来展示文档第 20 章的 **App / Middleware / Driver / Port** 落地方式。
+> **新边界**：本示例的 LED/KEY/UART 都是**板级**对象，按新规则可直接留 `Port/`（示例采用旧 `Driver` 接口 + `Port` 实现）；板外芯片（TM1637/SHT30/W25Q64）按新规则放 `Driver/<dev>/drv_<dev>.c/h`。
 > 示例原代码使用 `typedef` + 大驼峰函数名；本 skill 默认仍用 **`struct xxx` 不 typedef + snake_case**。下面的“规范化写法”已按本 skill 约定改写。
 
 ## 一、工程概况
@@ -12,7 +13,7 @@
 | 运行 | 裸机超级循环，无 RTOS |
 | 中间件 | `notify`（发布/订阅）、`soft_timer`（软定时器）、`shell`（串口命令行） |
 | 外设 | LED（PA5）、按键（PA0）、USART1（PA9/PA10，115200） |
-| 特点 | Driver 纯接口、Port 实现 ops、App 只编排、Notify 解耦、SysTick 只计数 |
+| 特点 | Port/BSP 板级实现、旧 Driver 接口示例、App 只编排、Notify 解耦、SysTick 只计数 |
 
 ## 二、目录结构（原工程）
 
@@ -175,7 +176,7 @@ struct drv_led *port_led_get(void)
 对应到本 skill 的模板：
 
 - `drv_template.h`：接口
-- `port_template.c/h`：Port 实现 + 静态工厂
+- `port_template.c/h`：Port 板载单例模板（旧接口模型示例）
 - 示例用 `Port_Led()` getter；本 skill 可用 `port_led_create()` 工厂，二者等价，工厂更适合多实例/多板
 
 ### 3. Port 汇总入口
@@ -304,7 +305,7 @@ int main(void)
 | --- | --- | --- |
 | `typedef struct drv_led drv_led_t;` | `struct drv_led` + `struct drv_led *` | 按你的规范，结构体不 typedef |
 | `DrvLed_On()` 大驼峰 | `drv_led_on()` snake_case | 按你的命名规范 |
-| `Port_Led()` getter | `port_led_create()` 静态工厂 | 工厂更适合多实例/多板；单实例 getter 也可 |
+| `Port_Led()` getter | `port_led_create()` / 板载 Port 对象 | 板载小件可直接 Port；板外芯片用 Driver 句柄 |
 | `PORT_LED_GPIO` / `PORT_LED_PIN` | `PORT_LED_GPIO_PORT` / `PORT_LED_GPIO_PIN` | 按你的 CubeMX 风格别名 |
 | `typedef struct { ... } port_led_t;` | `struct port_led { ... };` | 不 typedef |
 | `#if PORT_LED_ACTIVE_HIGH` | `active_level` 字段或宏 | 编译期极性也可；多实例用字段更灵活 |
@@ -329,7 +330,7 @@ int main(void)
 ## 八、落地到新项目时
 
 1. 先建 `Driver/<dev>/drv_<dev>.h`（只写能力/ops）
-2. 再建 `Port/port_<dev>.c/h`（派生体 + 静态对象 + 工厂/getter）
+2. 再建 `Port/port_<board>.c/h`（板载小件：LED/按键/蜂鸣器/BSP 总线）；板外芯片用 `Driver/drv_<dev>.c/h` 句柄
 3. `Port/port_config.h` 放引脚/极性/实例/波特率
 4. `App/app_<模块>.c` 只 include Driver + Port 工厂声明
 5. `App/app.c` 写 `app_init` 顺序 + `app_poll`

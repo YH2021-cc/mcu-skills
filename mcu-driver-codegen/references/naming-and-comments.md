@@ -131,7 +131,7 @@ uint8_t ret;                      /* 函数返回值 */
 
 ## 六、完整示例（Driver 层 C 面向对象）
 
-> 注：下方是**合并模式**命名/注释示例，仅用于说明命名规则；新项目默认 Driver/Port 分离（`Driver/drv_<dev>.h` + `Port/port_<dev>.c`），见 `driver-patterns.md`。
+> 注：下方是**旧接口/Port 模型**命名/注释示例，仅用于说明命名规则；新项目按 Port=BSP、Driver=板外芯片（句柄模式），见 `driver-port-split.md`。
 
 ```c
 /* Driver/dht11/dht11.h（合并模式示例） */

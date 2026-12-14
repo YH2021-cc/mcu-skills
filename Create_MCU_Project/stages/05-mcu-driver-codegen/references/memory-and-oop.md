@@ -52,67 +52,50 @@
 
 - 全工程只有一种实现，且可预见永不替换
 - 硬实时最短路径，多一层间接不可接受
-- 只被一个模块使用，且该模块本身就是 Port
+- 只被一个模块使用，且该模块本身就是 Port/BSP 的板载小件
 
-> 单实现/硬实时直接写 Port 函数；不为"看起来有设计模式"而对象化。
+> 单实现/硬实时直接调用；不为"看起来有设计模式"而对象化。
 
-**做法**：结构体 + 函数指针虚表 + 实例，全部 C 语言，不用 C++。
+**做法**：结构体 + 调用方句柄；多类型/多实现时才加 ops 表；全部 C 语言，不用 C++。
 
 > 引脚别名必须拆成 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` 两个宏；**禁止 `bsp_gpio_t` 结构体**；Port GPIO 接口参数是 `(GPIO_TypeDef *p_port, uint16_t pin)`。
-> 分离模式下，`drv_<dev>.h` 不出现 `GPIO_TypeDef`/引脚宏/HAL；这些只放 `Port/port_<dev>.c`（见 `driver-port-split.md`）。
+> Port = BSP（板级）；Driver = 板外芯片；`Driver/<dev>/drv_<dev>.c/h` 不出现 `GPIO_TypeDef`/引脚宏/HAL；Driver 只调 Port 的 `port_i2c_*`/`port_spi_*`/`port_delay_*`（见 `driver-port-split.md`）。
 
 ```c
-/* Driver/dht11/drv_dht11.h：只描述能力，不含引脚/HAL */
-struct dht11_data {
-    float temp_c;       /* 温度，单位℃ */
-    float humi_pct;     /* 湿度，单位%RH */
-    uint32_t tick_ms;   /* 采样时间戳，单位 ms */
+/* Driver/sht30/drv_sht30.h：句柄由 App/Port 持有 */
+struct port_i2c;
+
+struct sht30_data {
+    float temp_c;      /* 温度，单位℃ */
+    float humi_pct;    /* 湿度，单位%RH */
+    uint32_t tick_ms;  /* 采样时间戳，单位 ms */
 };
 
-struct drv_dht11;
-
-struct drv_dht11_ops {
-    port_status_t (*init)(struct drv_dht11 *p_self);
-    port_status_t (*read)(struct drv_dht11 *p_self, struct dht11_data *p_out);
+struct drv_sht30 {
+    struct port_i2c *bus_ptr;   /* 总线对象 */
+    uint8_t addr7;              /* 7 位地址 */
+    uint8_t is_ready;           /* 1=初始化完成 */
 };
 
-struct drv_dht11 {
-    const struct drv_dht11_ops *ops_ptr;   /* 虚表 */
-};
+port_status_t drv_sht30_init(struct drv_sht30 *p_dev, struct port_i2c *p_bus, uint8_t addr7);
+port_status_t drv_sht30_read(struct drv_sht30 *p_dev, struct sht30_data *p_out);
 ```
 
 ```c
-/* Port/port_dht11.c：引脚/状态/工厂都在 Port */
-struct port_dht11 {
-    struct drv_dht11 base;          /* 必须是首成员 */
-    GPIO_TypeDef *data_port_ptr;    /* 数据脚端口 */
-    uint16_t data_pin;              /* 数据脚引脚 */
-    uint32_t timeout_ms;            /* 超时 */
-    struct dht11_data last;         /* 最近一次采样 */
-    uint8_t is_ready;               /* 1=初始化完成 */
-};
+/* App/app_tem_hum.c：多实例由 App 静态持有 */
+static struct drv_sht30 s_sht30_room;   /* 室内 */
+static struct drv_sht30 s_sht30_out;    /* 室外 */
 
-static struct port_dht11 s_dht11_room;   /* 室内，静态实例 */
-static struct port_dht11 s_dht11_out;    /* 室外 */
-
-static const struct drv_dht11_ops s_dht11_ops = {
-    .init = prv_dht11_init,
-    .read = prv_dht11_read,
-};
-
-struct drv_dht11 *port_dht11_create_room(void)
+port_status_t app_tem_hum_init(struct port_i2c *p_bus)
 {
-    s_dht11_room.base.ops_ptr = &s_dht11_ops;
-    s_dht11_room.data_port_ptr = DHT11_ROOM_GPIO_PORT;
-    s_dht11_room.data_pin = DHT11_ROOM_GPIO_PIN;
-    s_dht11_room.timeout_ms = 10U;
-    return &s_dht11_room.base;
+    (void)drv_sht30_init(&s_sht30_room, p_bus, 0x44U);
+    return drv_sht30_init(&s_sht30_out, p_bus, 0x45U);
 }
 ```
 
-- Driver 头不出现 `GPIO_TypeDef`/引脚；实例大小按 `sizeof(struct port_dht11)` 计
-- 多实例：Port 内静态实例数组，工厂返回 `struct drv_dht11 *`
-- App 只 include `drv_dht11.h`
+- Driver 头不出现 `GPIO_TypeDef`/引脚；Driver `.c` 不写 `static struct` 实例状态
+- 实例大小按 `sizeof(struct drv_sht30)` 计；多实例由 App/Port 静态对象持有
+- App 只 include `drv_sht30.h` 和 Port 总线头（初始化用）
 
 ### 内存紧张时
 

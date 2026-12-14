@@ -1,7 +1,7 @@
 /**
  * @file    port_template.c
- * @brief   Port 实现 + 静态工厂（分离模式）
- * @note    只有本文件碰 GPIO/HAL；App include drv_template.h + port_template.h
+ * @brief   BSP/Port 单实例模板（板载 LED/小件）
+ * @note    板外芯片用 driver_handle_template.c/h；只有本文件碰 GPIO/HAL
  */
 #include "drv_template.h"
 #include "port_template.h"

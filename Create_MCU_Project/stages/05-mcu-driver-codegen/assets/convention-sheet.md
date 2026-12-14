@@ -14,7 +14,7 @@
 | GUI | [LVGL / emWin / TouchGFX / 无] |
 | UI 来源 | [用户提供设计稿 / AI 按业务功能生成 / 无] |
 | 命名规范 | [项目规范（snake_case + 前缀，struct 不 typedef）/ 自定义] |
-| 驱动模式 | [Driver/Port 分离（默认）/ 合并（仅兼容，需理由）] |
+| 驱动边界 | [Port=BSP / Driver=板外芯片（句柄）] |
 | 注释语言 | [中文 / 英文] |
 | 生成日期 | [YYYY-MM-DD] |
 
@@ -28,7 +28,7 @@
 
 | 对象 | 规则 | 示例 |
 | --- | --- | --- |
-| 文件 | Driver/drv_<对象>.h、Port/port_*.c/h、app_<对象>.c/h | drv_dht11.h、port_dht11.c、app_tem_hum.c |
+| 文件 | Driver/<dev>/drv_<对象>.c/h、Port/port_*.c/h、Common/common_*.c/h、app_<对象>.c/h | drv_sht30.c、port_pin_map.h、common_crc.c、app_tem_hum.c |
 | 对外函数 | <模块>_<对象>_<动作> | dht11_read |
 | App 服务函数 | app_<对象>_<动作> | app_tem_get、app_humi_get |
 | 初始化 | <模块>_init | dht11_init、app_tem_hum_init |
@@ -39,7 +39,7 @@
 | 静态指针 | s_p_<描述> | s_p_uart_handle |
 | 局部变量 | 小写下划线 | ret、timeout_ms |
 | 局部指针 | p_<描述> | p_data |
-| 结构体 | struct <模块>_<对象>（不 typedef） | struct dht11_dev / cfg / state |
+| 结构体 | struct <模块>_<对象>（不 typedef） | struct drv_sht30 / struct port_display |
 | 结构体成员 | 小写下划线 + 语义后缀 | voltage_mv |
 | 成员指针 | 描述 + _ptr | ops_ptr、cfg_ptr |
 | 枚举 | typedef ... xxx_t | system_mode_t |
@@ -63,26 +63,28 @@
 | `Port/port_pin_map.h` | 引脚别名 `<名>_GPIO_PORT` / `<名>_GPIO_PIN` | 只允许 Port `.c` 使用；Driver 头禁止，App 不引用 |
 | `Port/port_config.h` | 总线实例、地址、时序、超时、时钟 | Port |
 | `App/app_config.h` | 业务参数（阈值、采样周期、默认模式） | App |
-| `Port/port_<器件>.c` | 器件静态实例/工厂参数（`xxx_port_ptr` + `xxx_pin`，来自 Port） | Port；合并模式才放 App |
+| `Driver/<dev>/drv_<dev>.c/h` | 板外芯片句柄/驱动实现；实例由 App/Port 持有 | Driver/App |
+| `Port/port_<device>.c/h` | 板载小件（LED/按键/蜂鸣器）或 BSP 总线；不写芯片协议 | Port |
 | `Docs/module-boundaries.md` | 模块职责、启动顺序表、可裁剪说明 | 全体 |
 | `tests/host/` | 纯逻辑测试、HAL 桩、fake | 测试；不进目标固件 |
-| `Middleware/FreeRTOS/FreeRTOSConfig.h` | 堆、tick、优先级 | Middleware |
-| `Middleware/lvgl/lv_conf.h` | 色深、显存、字体 | Middleware |
+| `ThirdParty/FreeRTOS/FreeRTOSConfig.h` | 堆、tick、优先级 | ThirdParty/适配层 |
+| `ThirdParty/lvgl/lv_conf.h` | 色深、显存、字体 | ThirdParty/适配层 |
+| `Common/` | 自写无硬件工具（ringbuf/CRC） | 任何层 |
 | `Docs/memory-budget.md` | Flash/RAM/栈/堆/实例预算 | 全体 |
 
-**禁止**：app_main 直接 include `port_*.h`/`<器件>.h` 或调 Port/Driver；App 层直接操作 GPIO/散落引脚宏；把引脚打包成 `bsp_gpio_t` 结构体；Driver 定义引脚宏或写业务；Port 写业务；Middleware 写业务；`drv_<dev>.h` 出现 HAL/引脚。
+**禁止**：app_main 直接 include `port_*.h`/`drv_*.h` 或调 Port/Driver；App 层直接操作 GPIO/散落引脚宏；把引脚打包成 `bsp_gpio_t` 结构体；Driver 定义引脚宏/写业务/写 `static struct` 实例；Port 写芯片协议/业务；Middleware/Common 写业务或依赖 HAL；`drv_<dev>.h` 出现 HAL/引脚。
 
 ### 内存与延时
 
 - 写代码前填 `Docs/memory-budget.md`：RAM ≤70%、Flash ≤80%
-- 内存足够 **且** 有多实例/可替换/桩测试/跨板需求之一 → C 面向对象（dev/ops/cfg/state）；单实现/硬实时直接 Port；**只用 C，禁止 C++**
+- 内存足够 **且** 有多实例/可替换/桩测试/跨板需求之一 → Driver 句柄/对象；单实现/硬实时直接调用；**只用 C，禁止 C++**
 - 裸机禁止 `malloc/free`；RTOS 优先静态创建
 - 延时必须基于 DWT/TIM/SysTick；禁止软件空循环/`__NOP` 校准
 - GPIO 接口参数必须是 `(GPIO_TypeDef *p_port, uint16_t pin)`；禁止 `bsp_gpio_t` 结构体
 
 ## 六、模块边界与启动顺序
 
-**驱动模式**：☑ Driver/Port 分离（默认）　☐ 合并（仅旧项目/极小项目，需写明理由）
+**驱动边界**：☑ Port=BSP（板级）　☑ Driver=板外芯片（句柄）　☐ 旧接口/Port 模型（仅兼容）
 
 **模块边界四条**（每条必须能回答）：
 
@@ -121,24 +123,26 @@
 
 | # | 文件 | 说明 |
 | --- | --- | --- |
-| 1 | Driver/<器件>/drv_<器件>.h | 器件接口（默认；不碰 HAL/引脚） |
-| 2 | Port/port_<器件>.c/h | Port 实现 + 静态工厂（默认） |
-| 3 | Port/port_gpio.c/h | GPIO 抽象 |
-| 4 | Port/port_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
-| 5 | Port/port_pin_map.h | 引脚别名（PORT/PIN） |
-| 6 | Port/port_config.h | 总线/超时配置 |
-| 7 | app_main.c | 业务入口 |
-| 8 | app_config.h | 业务参数 |
-| 9 | Docs/module-boundaries.md | 模块边界/启动顺序/可裁剪 |
-| 10 | Docs/memory-budget.md | 内存预估 |
-| 11 | tests/host/test_*.c + 桩 | 纯逻辑 host 测试（如启用） |
-| 12 | CMakeLists.txt | 构建（如选 CMake） |
+| 1 | Driver/<dev>/drv_<dev>.c/h | 板外芯片驱动（句柄，不碰 HAL/引脚） |
+| 2 | Port/port_*.c/h | BSP 板级：引脚/时钟/MSP/总线/片内 Flash/板载小件 |
+| 3 | Common/common_*.c/h | 自写无硬件工具（ringbuf/CRC，如用） |
+| 4 | ThirdParty/<lib>/ | 外部库（不改上游、锁版本，如用） |
+| 5 | Port/port_gpio.c/h | GPIO 抽象 |
+| 6 | Port/port_delay.c/h | 硬件延时（DWT/TIM/SysTick） |
+| 7 | Port/port_pin_map.h | 引脚别名（PORT/PIN） |
+| 8 | Port/port_config.h | 总线/超时配置 |
+| 9 | app_main.c | 业务入口 |
+| 10 | app_config.h | 业务参数 |
+| 11 | Docs/module-boundaries.md | 模块边界/启动顺序/可裁剪 |
+| 12 | Docs/memory-budget.md | 内存预估 |
+| 13 | tests/host/test_*.c + 桩 | 纯逻辑 host 测试（如启用） |
+| 14 | CMakeLists.txt | 构建（如选 CMake） |
 
 ## 十、确认
 
 - [ ] 结构、命名、注释已确认
 - [ ] 构建方式/RTOS/GUI 已确认
-- [ ] 驱动模式已确认：默认 Driver/Port 分离；合并模式有书面理由
+- [ ] 驱动边界已确认：Port=BSP；Driver=板外芯片；Driver 实例由 App/Port 持有
 - [ ] 模块边界四条 + 启动顺序表已确认
 - [ ] 事件总线/工厂是否启用已确认
 - [ ] Host 测试范围已确认

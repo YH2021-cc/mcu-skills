@@ -10,7 +10,7 @@
 | ② 选型 | `<系统名>硬件选型清单.md`（PCB 版加 `（PCB版）`） |
 | ③ 拆解 | `<系统名>功能拆解文档.md` |
 | ④ 搭建 | `<系统名>硬件搭建文档.md` |
-| ⑤ 代码 | `Components/`、`BSP/`、`App/`、`UI/`、`CMakeLists.txt`（或 Keil 说明）、`Docs/memory-budget.md` |
+| ⑤ 代码 | `Port/`、`Driver/`、`Middleware/`、`Common/`、`ThirdParty/`、`App/`、`UI/`、`CMakeLists.txt`（或 Keil 说明）、`Docs/memory-budget.md` |
 
 ## 二、字段契约
 
@@ -58,8 +58,9 @@
 
 必须能产出：
 
-- `Components/<器件>/<器件>.c/h`（C 面向对象，dev/ops/cfg/state，可多实例）
-- `BSP/bsp_*.c/h`（引脚映射、总线、硬件延时）
+- `Port/port_*.c/h`（BSP：引脚映射、时钟/MSP、总线、硬件延时、板载小件）
+- `Driver/<dev>/drv_<dev>.c/h`（板外芯片驱动：句柄、状态由调用方持有、不碰 HAL/引脚）
+- `Common/`（自写无硬件工具）、`ThirdParty/`（外部库，不改上游）
 - `App/app_*.c/h`（`app_main` 只调 App 业务文件）
 - `UI/ui_*.c/h`（如用 GUI）
 - 构建配置（CMakeLists 或 Keil 分组说明）
@@ -85,7 +86,7 @@
 | 需求 → 选型 | 每条需求都有硬件或"纯软件"标注 |
 | 选型 → 拆解 | 每个功能器件都有模块；每个模块都有需求来源 |
 | 拆解 → 搭建 | 每个模块都有引脚；引脚与模块接口一致 |
-| 搭建 → 代码 | 每个引脚与 `bsp_pin_map.h` 一致；每个器件有 `Components/<器件>/<器件>.c/h` |
+| 搭建 → 代码 | 每个引脚与 `Port/port_pin_map.h` 一致；板外器件有 `Driver/<dev>/drv_<dev>.c/h` |
 | 需求 → 代码 | 业务参数（阈值/周期/模式）能在 `app_config.h` 找到来源 |
 
 ## 五、回退规则

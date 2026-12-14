@@ -1,8 +1,7 @@
 /**
  * @file    combined_driver_template.h
  * @brief   器件驱动骨架（合并模式：Driver+Port 合一）
- * @note    多板/多实现/需桩测试时改用分离模式：
- *          Driver/<dev>/drv_<dev>.h + Port/port_<dev>.c
+ * @note    多板/多实现/需桩测试时改用 Port=BSP + Driver 板外芯片：Driver/<dev>/drv_<dev>.c/h
  */
 #ifndef COMPONENT_TEMPLATE_H
 #define COMPONENT_TEMPLATE_H

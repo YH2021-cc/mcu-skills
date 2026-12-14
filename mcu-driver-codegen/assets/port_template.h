@@ -1,6 +1,6 @@
 /**
  * @file    port_template.h
- * @brief   Port 工厂声明（分离模式）
+ * @brief   BSP/Port 单实例工厂声明（板载小件）
  * @note    只有 Port .c 允许出现 GPIO_TypeDef；本头只声明工厂，App 可直接 include
  */
 #ifndef PORT_TEMPLATE_H

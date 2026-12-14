@@ -1,7 +1,7 @@
 /**
  * @file    drv_template.h
- * @brief   器件 Driver 抽象接口模板（分离模式）
- * @note    不 include HAL、不出现 GPIO_TypeDef/引脚宏
+ * @brief   旧 Driver 接口模板（兼容参考）
+ * @note    新产品默认用 driver_handle_template.c/h；Port=BSP，Driver=板外芯片
  */
 #ifndef DRV_TEMPLATE_H
 #define DRV_TEMPLATE_H
