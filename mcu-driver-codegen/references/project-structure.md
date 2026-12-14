@@ -40,12 +40,16 @@ UI（LVGL 界面）：调 App 接口，不碰硬件
 
 ## 二、通用目录树
 
+> 下面是**最大集合**；构建系统二选一：
+> - **CMake**：只生成 `CMakeLists.txt` + `cmake/`，**没有 `MDK-ARM/`**
+> - **Keil**：只生成 `MDK-ARM/<project>.uvprojx`，**没有 `CMakeLists.txt`/`cmake/`**
+
 ```
 <project>/
-├── CMakeLists.txt                # CMake 根（Keil 工程不需要）
+├── CMakeLists.txt                # CMake 版；Keil 版没有
 ├── cmake/
-│   └── arm-none-eabi.cmake       # CMake 工具链
-├── MDK-ARM/                      # Keil 工程目录（Keil 时）
+│   └── arm-none-eabi.cmake       # CMake 版；Keil 版没有
+├── MDK-ARM/                      # Keil 版；CMake 版没有
 │   └── <project>.uvprojx
 ├── App/                          # 业务（app_main 编排 + 服务）
 │   ├── app_main.c                # 裸机入口 / RTOS 启动
