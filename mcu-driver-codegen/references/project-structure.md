@@ -47,26 +47,21 @@ UI（LVGL 界面）：调 App 接口，不碰硬件
 │   └── arm-none-eabi.cmake       # CMake 工具链
 ├── MDK-ARM/                      # Keil 工程目录（Keil 时）
 │   └── <project>.uvprojx
-├── Core/                         # 启动与系统
-│   ├── main.c                    # 只做初始化 + 进入 app_main
-│   ├── stm32f1xx_it.c/h          # 中断入口
-│   ├── stm32f1xx_hal_msp.c       # HAL MSP（HAL 工程）
-│   └── system_stm32f1xx.c
-├── Drivers/
-│   ├── CMSIS/
-│   └── STM32F1xx_HAL_Driver/     # 或 StdPeriph 的 Libraries/
-├── Port/                          # 板级/移植层（与板子强相关）
-│   ├── port_pin_map.h             # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
-│   ├── port_config.h              # 总线/地址/时序/超时/时钟
-│   ├── port_board.c/h             # 板级初始化：统一调 MX_*（CubeMX 方法1）
-│   ├── port_common.h              # port_status_t 错误码
-│   ├── port_gpio.c/h              # GPIO 抽象（port/pin 参数，不用结构体）
-│   ├── port_delay.c/h             # 硬件延时（DWT/TIM/SysTick，禁止软件延时）
-│   ├── port_usart.c/h             # 调试串口
-│   ├── port_i2c.c/h               # 软件/硬件 I2C 总线（含锁）
-│   ├── port_spi.c/h
-│   ├── port_key.c/h               # 板载按键
-│   └── port_<dev>.c/h             # 每个器件的 Port 实现 + 静态工厂（默认）
+├── App/                          # 业务（app_main 编排 + 服务）
+│   ├── app_main.c                # 裸机入口 / RTOS 启动
+│   ├── app_tasks.c/h             # RTOS 任务（如用）
+│   ├── app_common.h              # app_status_t
+│   ├── app_system.c/h            # 系统初始化：app_system_init → port_board_init
+│   ├── app_event.c/h             # 事件总线（如用：订阅/发布/分发）
+│   ├── app_control.c/h           # 业务策略（只收业务数值）
+│   ├── app_tem_hum.c/h           # 温湿度服务：封装 drv_dht11
+│   ├── app_light.c/h             # 光照服务：封装 drv_bh1750
+│   ├── app_status.c/h            # 状态指示服务：封装 drv_led
+│   ├── app_time.c/h              # 时基服务：封装 port_delay
+│   └── app_config.h              # 业务参数（阈值/周期/默认模式）
+├── Middleware/                   # 第三方库
+│   ├── FreeRTOS/
+│   └── lvgl/
 ├── Driver/                        # 器件接口层（只描述能力）
 │   ├── led/
 │   │   └── drv_led.h
@@ -81,21 +76,26 @@ UI（LVGL 界面）：调 App 接口，不碰硬件
 │   │   └── drv_esp8266.h
 │   └── fan/
 │       └── drv_fan.h
-├── Middleware/                   # 第三方库
-│   ├── FreeRTOS/
-│   └── lvgl/
-├── App/                          # 业务（app_main 只编排 + 服务）
-│   ├── app_main.c                # 裸机入口 / RTOS 启动
-│   ├── app_tasks.c/h             # RTOS 任务（如用）
-│   ├── app_common.h              # app_status_t
-│   ├── app_system.c/h            # 系统初始化：app_system_init → port_board_init
-│   ├── app_event.c/h             # 事件总线（如用：订阅/发布/分发）
-│   ├── app_control.c/h           # 业务策略（只收业务数值）
-│   ├── app_tem_hum.c/h           # 温湿度服务：封装 drv_dht11
-│   ├── app_light.c/h             # 光照服务：封装 drv_bh1750
-│   ├── app_status.c/h            # 状态指示服务：封装 drv_led
-│   ├── app_time.c/h              # 时基服务：封装 port_delay
-│   └── app_config.h              # 业务参数（阈值/周期/默认模式）
+├── Port/                          # 板级/移植层（与板子强相关）
+│   ├── port_pin_map.h             # 引脚别名（<名>_GPIO_PORT / <名>_GPIO_PIN）
+│   ├── port_config.h              # 总线/地址/时序/超时/时钟
+│   ├── port_board.c/h             # 板级初始化：统一调 MX_*（CubeMX 方法1）
+│   ├── port_common.h              # port_status_t 错误码
+│   ├── port_gpio.c/h              # GPIO 抽象（port/pin 参数，不用结构体）
+│   ├── port_delay.c/h             # 硬件延时（DWT/TIM/SysTick，禁止软件延时）
+│   ├── port_usart.c/h             # 调试串口
+│   ├── port_i2c.c/h               # 软件/硬件 I2C 总线（含锁）
+│   ├── port_spi.c/h
+│   ├── port_key.c/h               # 板载按键
+│   └── port_<dev>.c/h             # 每个器件的 Port 实现 + 静态工厂（默认）
+├── Core/                          # 启动、系统、中断
+│   ├── main.c                    # 只做初始化 + 进入 app_main
+│   ├── stm32f1xx_it.c/h          # 中断入口
+│   ├── stm32f1xx_hal_msp.c       # HAL MSP（HAL 工程）
+│   └── system_stm32f1xx.c
+├── Drivers/                       # CMSIS + HAL/StdPeriph（不动）
+│   ├── CMSIS/
+│   └── STM32F1xx_HAL_Driver/
 ├── UI/                           # GUI（如用）
 │   ├── ui_init.c/h
 │   ├── ui_home.c/h
