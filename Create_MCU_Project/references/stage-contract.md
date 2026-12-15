@@ -10,7 +10,7 @@
 | ② 选型 | `<系统名>硬件选型清单.md`（PCB 版加 `（PCB版）`） |
 | ③ 拆解 | `<系统名>功能拆解文档.md` |
 | ④ 搭建 | `<系统名>硬件搭建文档.md` |
-| ⑤ 代码 | `Port/`、`Driver/`、`Middleware/`、`Common/`、`ThirdParty/`、`App/`、`UI/`、`CMakeLists.txt`（或 Keil 说明）、`Docs/memory-budget.md` |
+| ⑤ 代码 | `app/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/`（CMake 或 MDK-ARM 二选一） |
 
 ## 二、字段契约
 
@@ -58,14 +58,15 @@
 
 必须能产出：
 
-- `Port/port_*.c/h`（BSP：引脚映射、时钟/MSP、总线、硬件延时、板载小件）
-- `Driver/<dev>/drv_<dev>.c/h`（板外芯片驱动：句柄、状态由调用方持有、不碰 HAL/引脚）
-- `Common/`（自写无硬件工具）、`ThirdParty/`（外部库，不改上游）
-- `App/app_*.c/h`（`app_main` 只调 App 业务文件）
-- `UI/ui_*.c/h`（如用 GUI）
-- 构建配置（CMakeLists 或 Keil 分组说明）
-- `Docs/memory-budget.md`（内存预估）
-- 工程约定书、文件作用域变量清单、自检报告
+- `app/`（只放产品业务/流程/状态管理；`app_config.h`；不碰 HAL/寄存器）
+- `middleware/`（软定时器、CRC、事件总线、日志、协议胶水、RTOS/LVGL 适配；硬件无关）
+- `drivers/`（板外芯片/设备驱动：DHT11/SHT30/W25Q64 等；不写引脚/寄存器/业务）
+- `bsp/`（GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash/板级初始化；同类外设用 ID 统一管理多个实例）
+- `third_party/`（FreeRTOS/LVGL/LwIP/FatFs 等上游源码，不修改；版本/License 记录）
+- `ui/`（界面/素材/`lv_conf.h`；LVGL 源码不放 ui）
+- `Core/`、`Drivers/`（启动/基础初始化与厂商库）
+- `Project/`（CMake 或 ARM-MDK 二选一；DEBUG/RELEASE 两套）
+- 工程约定书、库版本/来源、自检报告
 
 ## 三、交接摘要格式
 
@@ -86,7 +87,7 @@
 | 需求 → 选型 | 每条需求都有硬件或"纯软件"标注 |
 | 选型 → 拆解 | 每个功能器件都有模块；每个模块都有需求来源 |
 | 拆解 → 搭建 | 每个模块都有引脚；引脚与模块接口一致 |
-| 搭建 → 代码 | 每个引脚与 `Port/port_pin_map.h` 一致；板外器件有 `Driver/<dev>/drv_<dev>.c/h` |
+| 搭建 → 代码 | 每个引脚与 `bsp/board/bsp_pin_map.h` 一致；板外器件有 `drivers/<dev>/`；同外设多实例按 ID 管理 |
 | 需求 → 代码 | 业务参数（阈值/周期/模式）能在 `app_config.h` 找到来源 |
 
 ## 五、回退规则

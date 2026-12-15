@@ -1,76 +1,80 @@
-# CMakeLists.txt（STM32F103 + HAL + 可选 FreeRTOS/LVGL）
-
+# 本文件位于 Project/CMake/CMakeLists.txt
+# 只生成 CMake 时使用；不要同时存在 Project/MDK-ARM/
 cmake_minimum_required(VERSION 3.20)
 project(fw C ASM)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_TOOLCHAIN_FILE ${CMAKE_SOURCE_DIR}/cmake/arm-none-eabi.cmake)
 
-# ---------- 源文件（显式列出） ----------
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
+# 按目标 MCU/工具链设置；示例：arm-none-eabi
+# set(CMAKE_TOOLCHAIN_FILE ${CMAKE_CURRENT_LIST_DIR}/toolchain.cmake)
+
+set(PROJECT_ROOT ${CMAKE_CURRENT_LIST_DIR}/../..)
+
+# 源文件显式列出；third_party/ui/厂商源文件按前置选择追加
 set(APP_SRC
-    Core/main.c
-    Core/stm32f1xx_it.c
-    Core/system_stm32f1xx.c
-    App/app_main.c
-    Port/port_gpio.c
-    Port/port_delay.c
-    Port/port_usart.c
-    Port/port_led.c
-    Driver/dht11/drv_dht11.c
-    Driver/oled/drv_oled.c
-    Config/startup_stm32f103xb.s
+    ${PROJECT_ROOT}/Core/Src/main.c
+    ${PROJECT_ROOT}/Core/Src/stm32f1xx_it.c
+    ${PROJECT_ROOT}/app/app_main.c
+    ${PROJECT_ROOT}/bsp/board/board.c
+    ${PROJECT_ROOT}/bsp/bsp_gpio.c
+    ${PROJECT_ROOT}/bsp/bsp_uart.c
+    ${PROJECT_ROOT}/bsp/bsp_spi.c
+    ${PROJECT_ROOT}/bsp/bsp_i2c.c
+    ${PROJECT_ROOT}/bsp/bsp_dma.c
+    ${PROJECT_ROOT}/bsp/bsp_clock.c
+    ${PROJECT_ROOT}/bsp/bsp_irq.c
+    ${PROJECT_ROOT}/middleware/err.c
+    # drivers/*.c
+    # third_party/<rtos>/*.c 或 third_party/lvgl/*.c（按前置选择）
+    # ui/*.c（需要 GUI 时）
+    # Drivers/...（厂商库，按 MCU/库类型）
 )
-
-# 需要 RTOS 时取消注释
-# list(APPEND APP_SRC
-#     ThirdParty/FreeRTOS/Source/tasks.c
-#     ThirdParty/FreeRTOS/Source/queue.c
-#     ThirdParty/FreeRTOS/Source/list.c
-#     ThirdParty/FreeRTOS/Source/portable/GCC/ARM_CM3/port.c
-#     ThirdParty/FreeRTOS/Source/portable/MemMang/heap_4.c
-# )
-
-# 需要 LVGL 时取消注释
-# file(GLOB_RECURSE LVGL_SRC ThirdParty/lvgl/src/*.c)
-# list(APPEND APP_SRC ${LVGL_SRC})
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
-    Core/Inc
-    App
-    Port
-    Driver
-    Common
-    ThirdParty
-    Drivers/CMSIS/Include
-    Drivers/CMSIS/Device/ST/STM32F1xx/Include
-    Drivers/STM32F1xx_HAL_Driver/Inc
-    # ThirdParty/FreeRTOS/Source/include
-    # ThirdParty/FreeRTOS/Source/portable/GCC/ARM_CM3
-    # ThirdParty/lvgl
+    ${PROJECT_ROOT}/Core/Inc
+    ${PROJECT_ROOT}/app
+    ${PROJECT_ROOT}/middleware
+    ${PROJECT_ROOT}/drivers
+    ${PROJECT_ROOT}/bsp
+    ${PROJECT_ROOT}/bsp/board
+    ${PROJECT_ROOT}/third_party
+    ${PROJECT_ROOT}/ui
+    # ${PROJECT_ROOT}/third_party/lvgl
+    # ${PROJECT_ROOT}/third_party/FreeRTOS/Source/include
+    # ${PROJECT_ROOT}/Drivers/CMSIS/Include
+    # ${PROJECT_ROOT}/Drivers/STM32F1xx_HAL_Driver/Inc
 )
 
-target_compile_definitions(${PROJECT_NAME}.elf PRIVATE
-    USE_HAL_DRIVER
-    STM32F103xB
-)
+# 按底层库/MCU 填写：HAL 工程示例；标准库工程请替换为对应宏/宏定义
+# target_compile_definitions(${PROJECT_NAME}.elf PRIVATE
+#     USE_HAL_DRIVER
+#     STM32F103xB
+# )
 
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
-    -mcpu=cortex-m3 -mthumb
     -Wall -Wextra
-    -ffunction-sections -fdata-sections
+    # -Werror
+    # -mcpu=cortex-m3 -mthumb
 )
 
-target_link_options(${PROJECT_NAME}.elf PRIVATE
-    -T${CMAKE_SOURCE_DIR}/Config/STM32F103C8Tx_FLASH.ld
-    -Wl,--gc-sections
-    -specs=nano.specs
-    -specs=nosys.specs
-)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE DEBUG=1)
+    target_compile_options(${PROJECT_NAME}.elf PRIVATE -Og -g3)
+else()
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE RELEASE=1 NDEBUG)
+    target_compile_options(${PROJECT_NAME}.elf PRIVATE -Os)
+endif()
 
-add_custom_command(TARGET ${PROJECT_NAME}.elf POST_BUILD
-    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${PROJECT_NAME}.elf> ${PROJECT_NAME}.bin
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${PROJECT_NAME}.elf>
-)
+# link options、启动文件、链接脚本按 MCU/构建工具补充
+# target_link_options(${PROJECT_NAME}.elf PRIVATE
+#     -T${PROJECT_ROOT}/Project/CMake/<linker>.ld
+#     -Wl,--gc-sections
+#     -specs=nano.specs
+# )

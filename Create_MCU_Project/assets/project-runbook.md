@@ -23,7 +23,7 @@
 | ② 硬件选型 | ⏳ / ✅ | [路径] | | |
 | ③ 功能拆解 | ⏳ / ✅ | [路径] | | |
 | ④ 硬件搭建 | ⏳ / ✅ | [路径] | | |
-| ⑤ 驱动生成 | ⏳ / ✅ | [Port/Driver/Middleware/Common/ThirdParty/App/UI] | | |
+| ⑤ 代码生成 | ⏳ / ✅ | [app/middleware/drivers/bsp/third_party/ui/Project] | | |
 | 总检 | ⏳ / ✅ | | | |
 
 ## 关键决策记录
