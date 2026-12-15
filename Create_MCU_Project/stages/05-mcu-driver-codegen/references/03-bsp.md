@@ -2,12 +2,13 @@
 
 > BSP（Board Support Package）封装 **MCU 片上资源和板级资源**。
 > 回答“这块板子上有什么、接在哪、时钟/中断/DMA/总线怎么用”，不写设备语义、不写业务逻辑。
+> 接口模板：`assets/bsp_*_template.h`；引脚映射模板：`assets/bsp_pin_map_template.h`。
 
 ## 1. BSP 能做什么
 
 | 能力 | 典型文件 | 说明 |
 | --- | --- | --- |
-| GPIO | `bsp/gpio/bsp_gpio.c/h` 或 `bsp/bsp_gpio.c/h` | 方向、上下拉、读写、外部中断配置 |
+| GPIO | `bsp/bsp_gpio.c/h` | 方向、上下拉、读写、外部中断配置 |
 | UART | `bsp/bsp_uart.c/h` | 多个 UART 统一 ID 管理，支持 DMA/空闲中断 |
 | SPI | `bsp/bsp_spi.c/h` | 多个 SPI，主从、时钟、片选、DMA |
 | I2C | `bsp/bsp_i2c.c/h` | 多个 I2C；硬件或软件 I2C |
@@ -168,7 +169,9 @@ err_t bsp_gpio_read(bsp_pin_id_t id, uint8_t *p_level);
 - 驱动只保存 `bsp_pin_id_t`，不出现端口/引脚宏。
 - 板载 LED/按键/蜂鸣器可用 GPIO ID 封装成 BSP 板级接口。
 
-## 4. DMA
+## 4. DMA 与其他片上外设
+
+### 4.1 DMA
 
 - BSP 提供 DMA 的公共 API 或由 UART/SPI 等总线内部管理；不把 DMA 厂商句柄泄漏到上层。
 - 多通道/多实例必须显式配置，不能让所有 UART 共用同一个 TX DMA 通道。
@@ -177,9 +180,45 @@ err_t bsp_gpio_read(bsp_pin_id_t id, uint8_t *p_level);
 - 回调在 ISR 中执行时只做轻量投递；禁止长循环、阻塞、加互斥锁、耗时解析。
 - DMA 缓冲生命周期、所有权、cache/对齐约束写进接口注释；不要返回栈缓冲地址。
 
+### 4.2 ADC
+
+- 一个 ADC 模块一套 API：`bsp_adc_id_t` 对应“业务通道/用途”，内部映射到 ADC 实例 + 通道；不要为每个通道复制 `bsp_adc1.c`。
+- 支持轮询/中断/DMA 时，在配置中显式选择模式；API 最小集合：
+  `bsp_adc_init(id, cfg)`、`bsp_adc_start(id)`、`bsp_adc_read(id, &value, timeout)`、`bsp_adc_register_cb(id, cb, ctx)`。
+- 回调在 ISR/任务哪个上下文执行必须写注释；回调只做轻量投递；转换值单位/分辨率/参考电压写清。
+- 连续模式/DMA 缓冲区由 BSP 所有，生命周期覆盖启动到停止；不要返回栈缓冲；停止/销毁前先关 DMA/中断。
+- 多通道扫描/序列、过采样、校准、参考源属于 BSP/芯片配置；业务阈值/迟滞/滤波属于 app。
+- ADC 与 DMA 通道的对应关系写入 `bsp_config.h`；避免和 UART/SPI 的 DMA 通道冲突。
+
+### 4.3 PWM
+
+- 每个 PWM 资源 ID 对应一个定时器/通道组合；内部映射到定时器实例 + 通道，共用定时器的多个通道要明确频率关系。
+- API 最小集合：`bsp_pwm_init(id, cfg)`、`bsp_pwm_start(id)`、`bsp_pwm_stop(id)`、`bsp_pwm_set_duty(id, permille)`、`bsp_pwm_set_frequency(id, hz)`。
+- 占空比用千分比（0..1000）或明确单位，避免 float；设置值要检查范围。
+- 修改频率/占空比时选择安全更新点（定时器更新事件/影子寄存器），避免半周期毛刺；不能保证时在注释写清。
+- 停止 PWM 的默认输出电平/引脚状态要明确（蜂鸣器/背光/风扇不能悬空乱跳）。
+- 频率超范围返回 `ERR_OUT_OF_RANGE`；不要用忙等实现 PWM。
+
+### 4.4 TIM
+
+- API 最小集合：`bsp_tim_init(id, cfg)`、`bsp_tim_start(id)`、`bsp_tim_stop(id)`、`bsp_tim_register_cb(id, cb, ctx)`、`bsp_tim_elapsed_us(id, &us)`。
+- 明确单次/周期、溢出行为、计数宽度、时钟源；周期/分频由 BSP 配置，单位用 `us`/`ms`。
+- 不要占用 RTOS/HAL 的系统 tick 定时器；如果与 RTOS tick 共用，必须写清并做冲突检查。
+- 回调在 ISR 中只投递/置标志；超时/捕获业务在任务/主循环做。
+- 计时器与软件定时器（middleware）分工写清：短时硬件精确定时用 BSP，长周期/可复用调度用 middleware。
+
+### 4.5 EXTI
+
+- API 最小集合：`bsp_exti_init(id, cfg)`、`bsp_exti_enable(id)`、`bsp_exti_disable(id)`、`bsp_exti_register_cb(id, cb, ctx)`。
+- 每个 ID 映射到引脚 + 触发沿 + NVIC 优先级；回调带 `p_ctx`。
+- ISR 中清除 pending、只记录/投递事件；消抖、长短按、业务判断放 app/middleware，不在 BSP 写 debounce 状态机。
+- 同一 EXTI 线的多个引脚/多个实例冲突要在板级配置检查；优先级不能高于 RTOS 调度所需的安全等级。
+- 回调可能在极短时间内连续触发；注释写清最小间隔/消抖责任，必要时在 app 层限频。
+
 ## 5. BSP 公共 API 约束
 
 - 不暴露 `UART_HandleTypeDef`/`I2C_HandleTypeDef`/`TIM_HandleTypeDef`/寄存器类型/引脚宏。
+- 公开头只包含 `common/err.h`（及标准类型）；不包含 middleware/drivers/app 的头；BSP 不依赖 middleware。
 - 对上返回 `err_t`；不返回 `HAL_StatusTypeDef`。
 - 所有可失败函数检查：`id < COUNT`、指针非空、长度非零/不超缓冲、超时合理。
 - 驱动/应用不直接调用 HAL；只有 BSP 实现内部调用 HAL/LL/StdPeriph/寄存器。
@@ -214,6 +253,10 @@ err_t bsp_board_init(void)
 - [ ] BSP 只做板级/片上资源，没有设备协议/业务状态机
 - [ ] 同类外设一套 `.c/h` + ID 枚举；没有每个实例一套 BSP
 - [ ] UART/I2C/SPI/DMA 都支持多实例/多通道，DMA 通道不冲突
+- [ ] ADC/PWM/TIM/EXTI 有 ID 映射、回调上下文、范围检查与停止/清理路径
+- [ ] PWM 停止输出安全、频率/占空比单位与更新安全点明确
+- [ ] ADC/DMA 缓冲生命周期、TIM 与 RTOS tick 冲突已检查
+- [ ] EXTI 消抖/业务判断不在 BSP，ISR 只投递
 - [ ] 公开头不出现 HAL/StdPeriph 句柄/寄存器类型
 - [ ] 公开 API 返回 `err_t`，错误能映射并传播
 - [ ] 初始化顺序正确；有超时/错误回滚

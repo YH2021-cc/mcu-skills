@@ -10,13 +10,15 @@
 - 产品业务（app）
 - 外部库（third_party）
 - 界面（ui）
+- 不含任何依赖的公共基础类型（common）
 
 依赖只能向下；上层只通过接口调用，下层最多通过**回调/消息**向上通知。禁止越层访问。
 
-## 1. 五层职责
+## 1. 分层与公共基础
 
 | 层 | 目录 | 放什么 | 不放什么 |
 | --- | --- | --- | --- |
+| **common** | `common/` | 无依赖的公共基础：`err.h/c`、通用编译期宏、公共纯类型 | HAL/寄存器、业务、外设实现、动态内存、任何上层 include |
 | **app** | `app/` | 任务调度、命令处理、业务流程、控制策略、状态管理、模式切换、联动逻辑 | HAL/CubeMX/寄存器、UART/SPI 实例细节、芯片时序、具体引脚 |
 | **middleware** | `middleware/` | 软定时器、超时管理、CRC、事件总线/发布订阅/消息队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 适配与配置 | 硬件相关寄存器/引脚、业务规则、外部库上游源码 |
 | **drivers** | `drivers/` | 板外芯片/设备驱动：DHT11、SHT30、W25Q64、OLED、CAN 收发器等 | 具体引脚、HAL/寄存器、业务判断、界面 |
@@ -47,6 +49,8 @@ ui ──→ third_party（LVGL）
 
 middleware ←→ third_party（适配/使用通用能力，不依赖 app/drivers/bsp）
 third_party → 上游自身
+
+app / middleware / drivers / bsp / ui → common（仅公共类型/错误码）
 ```
 
 - `app` 不 include `HAL_*`、不出现 `UART_HandleTypeDef`/`GPIO_TypeDef`/寄存器。
@@ -56,10 +60,11 @@ third_party → 上游自身
 - `middleware` 硬件无关；不依赖 `bsp`/`drivers`/`app`。
 - `third_party` 不修改；对外只由 middleware/适配层暴露。
 - `ui` 不直接读传感器、GPIO、DMA；不写业务规则。
+- `common` 不依赖任何业务层/硬件层；只放纯类型与纯函数。
 
-### 公共 `err.h` 的例外
+### `common` 基础层
 
-`err_t` 是纯类型头（无 HAL/寄存器/业务），允许 `app`/`middleware`/`drivers`/`bsp` 共同包含；错误码实现放 `middleware/err.c`。这是基础类型头，不是“BSP 依赖 middleware 的业务功能”。BSP 不依赖厂商专属初始化钩子文件。
+`common/` 放所有层都可安全包含的公共基础。`err.h` 无 HAL/寄存器/业务，`err.c` 实现错误码到字符串的映射；`common` 不 include `app`/`middleware`/`drivers`/`bsp`/`third_party`/`ui`。这样 BSP 的公共头包含 `err.h` 时，不会形成“BSP 依赖 middleware”的倒置依赖。
 
 ## 3. 默认目录树
 
@@ -69,8 +74,9 @@ ProjectName/
 │   ├── app_config.h
 │   ├── app_main.c
 │   └── app_<service>.c/h
+├── common/
+│   └── err.c/h
 ├── middleware/
-│   ├── err.c/h
 │   ├── mw_timer.c/h
 │   ├── mw_crc.c/h
 │   ├── mw_event.c/h
@@ -116,9 +122,11 @@ ProjectName/
 │   └── lv_conf.h
 ├── Project/
 │   ├── CMake/
-│   │   └── CMakeLists.txt
+│   │   ├── CMakeLists.txt
+│   │   └── CMakePresets.json
 │   └── MDK-ARM/
-│       └── <project>.uvprojx
+│       ├── <project>.uvprojx        # 仅在 Keil/DFP 版本明确时生成
+│       └── README.md                # 否则生成工程设置说明
 ├── tests/                  # 可选
 └── docs/                   # 可选
 ```
@@ -177,6 +185,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - [ ] `drivers/` 不出现 HAL/寄存器/具体引脚；通过 BSP ID 访问资源
 - [ ] `bsp/` 不出现设备协议/业务状态机；只做板级资源
 - [ ] `middleware/` 不依赖 app/drivers/bsp；无硬件寄存器
+- [ ] `common/` 不依赖任何上层/硬件层，无 HAL/寄存器
 - [ ] `third_party/` 未被修改；版本/License 可查
 - [ ] `ui/` 不含 LVGL 源码；UI 不直接读硬件
 - [ ] `Project/` 只有 CMake 或 MDK 一种

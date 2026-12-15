@@ -1,6 +1,6 @@
 ---
 name: create-mcu-project
-description: MCU 项目一条龙（Create_MCU_Project）。当用户要"从想法到代码"完整开发一个单片机项目（STM32/51/Arduino 等），或希望一次跑完"需求分析 → 硬件选型 → 功能拆解 → 硬件搭建 → 代码生成"时使用。本 skill 内嵌 5 个阶段（stages/ 下各有一份完整 SKILL.md 与配套 references/assets），按顺序读取并执行，逐份产出：需求功能清单 → 硬件选型清单 → 功能拆解文档 → 硬件搭建文档 → app/middleware/drivers/bsp/third_party/ui 代码与工程配置。安装本 skill 即包含全部阶段，无需单独安装五个子 skill；每个阶段仍严格按它自己的 SKILL.md 执行。支持完整链路，也支持只跑其中某一阶段。
+description: MCU 项目一条龙（Create_MCU_Project）。当用户要"从想法到代码"完整开发一个单片机项目（STM32/51/Arduino 等），或希望一次跑完"需求分析 → 硬件选型 → 功能拆解 → 硬件搭建 → 代码生成"时使用。本 skill 内嵌 5 个阶段（stages/ 下各有一份完整 SKILL.md 与配套 references/assets），按顺序读取并执行，逐份产出：需求功能清单 → 硬件选型清单 → 功能拆解文档 → 硬件搭建文档 → app/common/middleware/drivers/bsp/third_party/ui 代码与工程配置。安装本 skill 即包含全部阶段，无需单独安装五个子 skill；每个阶段仍严格按它自己的 SKILL.md 执行。支持完整链路，也支持只跑其中某一阶段。
 allowed-tools: 
 disable: false
 disable-model-invocation: false
@@ -28,7 +28,7 @@ disable-model-invocation: false
 ④ 硬件搭建 ──── 硬件搭建文档.md
   │
   ▼
-⑤ 代码生成 ──── app/middleware/drivers/bsp/third_party/ui + 工程配置
+⑤ 代码生成 ──── app/common/middleware/drivers/bsp/third_party/ui + 工程配置
 ```
 
 **为什么只装一个**：五个阶段以资源形式内嵌在 `stages/`，由本 skill 依次读取并执行；不需要在 DSH 里单独安装五个子 skill，版本也天然一致。
@@ -89,7 +89,7 @@ Create_MCU_Project/
 | ② 硬件选型 | `stages/02-mcu-hardware-selection/SKILL.md` | 需求功能清单 | `<系统>硬件选型清单.md`（含 BOM 核验列与来源） | 主控平台、面包板/PCB、关键器件核验状态 |
 | ③ 功能拆解 | `stages/03-mcu-functional-decomposition/SKILL.md` | 需求清单 + 选型清单 | `<系统>功能拆解文档.md` | 模块映射表、模块编号 |
 | ④ 硬件搭建 | `stages/04-mcu-hardware-building/SKILL.md` | 选型清单（必需）+ 拆解文档（推荐） | `<系统>硬件搭建文档.md`（含引脚核验记录） | 引脚库存表、引脚表、引脚核验状态、冲突结论 |
-| ⑤ 代码生成 | `stages/05-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 | `app/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/`、工程配置 | 工程约定书、DEBUG/RELEASE、库版本/来源、UI 来源 |
+| ⑤ 代码生成 | `stages/05-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 | `app/`、`common/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/`、工程配置 | 工程约定书、DEBUG/RELEASE、C 标准、库版本/来源、UI 来源 |
 
 详细字段与交接规则见 `references/stage-contract.md`。
 
@@ -128,8 +128,8 @@ Create_MCU_Project/
 
 1. 读 `stages/05-mcu-driver-codegen/SKILL.md`
 2. 把拆解文档 + 搭建文档 + 选型清单路径交给它
-3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → GUI/LVGL → 空项目/CubeMX → CMake/ARM-MDK；输出约定书，再生成 DEBUG/RELEASE 两套代码
-4. 产出 `app/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/` 与工程配置
+3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → GUI/LVGL → 空项目/CubeMX → CMake/ARM-MDK；同时确认 C 标准、Keil 工程策略、switch 策略；输出约定书，再生成 DEBUG/RELEASE 两套代码
+4. 产出 `app/`、`common/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/` 与工程配置
 5. 更新 runbook
 
 ### 第 6 步：总检与交付
@@ -152,7 +152,7 @@ Create_MCU_Project/
 | 硬件选型清单 | `<系统>硬件选型清单.md` |
 | 功能拆解文档 | `<系统>功能拆解文档.md` |
 | 硬件搭建文档 | `<系统>硬件搭建文档.md` |
-| 驱动代码/工程 | `app/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/` |
+| 驱动代码/工程 | `app/`、`common/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/` |
 
 最后给用户：5 份产物路径 + 一句话链路总结 + 下一步建议。
 
@@ -189,7 +189,7 @@ Create_MCU_Project/
 - `02-mcu-hardware-selection/`：硬件选型（含模块库、平台选项、选型矩阵、接口与供电、踩坑、模板）
 - `03-mcu-functional-decomposition/`：功能拆解（含模块卡片库、拆分模式、数据契约、测试计划、模板）
 - `04-mcu-hardware-building/`：硬件搭建（含引脚资源表、引脚安全、分配方法、接线规则、模板）
-- `05-mcu-driver-codegen/`：代码生成（前置问答、BSP 多实例、驱动、OOP、状态机、错误码、代码审查、防御式编程、RTOS/GUI/构建）
+- `05-mcu-driver-codegen/`：代码生成（前置问答、common、BSP 多实例、驱动、OOP、状态机、错误码、代码审查、防御式编程、RTOS/GUI/C99/Keil 构建、模板/边界检查/主机测试）
 
 ### references/
 - `stage-contract.md`：阶段输入/输出字段、文件命名、追溯规则、回退规则

@@ -16,7 +16,10 @@
 | 项目形态 | [空项目 / CubeMX 或已有工程] |
 | 第三方库来源 | [本机 / 网络 / 用户提供] |
 | 构建方式 | [CMake / ARM-MDK] |
+| C 标准 | [C99（默认）/ C11]；工具链支持依据：[...] |
+| ARM-MDK 策略 | [生成 .uvprojx（Keil/DFP 版本：...）/ 生成 README（版本未知）] |
 | DEBUG/RELEASE | [两套都生成；确认] |
+| 状态枚举 switch 策略 | [default 兜底 / 省略 default + 范围检查 + -Wswitch] |
 | 代码规范 | 本 skill 命名/注释/错误码/OOP/状态机 |
 
 ## 二、目录树
@@ -43,6 +46,7 @@
 | 层 | 文件/模块 | 责任人/说明 |
 | --- | --- | --- |
 | app | ... | 业务状态机/任务/服务 |
+| common | ... | 公共错误码/纯类型（无上层依赖） |
 | middleware | ... | 硬件无关能力/适配 |
 | drivers | ... | 板外芯片 |
 | bsp | ... | GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash |
@@ -51,7 +55,7 @@
 
 ## 五、错误码/命名/注释
 
-- 统一错误码：`err_t`（`ERR_OK=0`），模板 `assets/err.h`/`err.c`
+- 统一错误码：`err_t`（`ERR_OK=0`），模板 `assets/err.h`/`err.c`，生成到 `common/err.h`、`common/err.c`
 - 命名：`07-naming.md`；类型 `_t`，结构体 tag `_s`，`g_/s_/p_` 前缀
 - 注释：Doxygen，函数写契约/线程/ISR 安全性
 - 驱动/上层不暴露 HAL 状态；BSP 内部映射
@@ -60,21 +64,25 @@
 
 - OOP：仅在多实例/多实现/测试替身/跨板需求时使用；静态分配；回调带 `p_ctx`
 - 状态机：[enum+switch / 表驱动 / 状态 ops / HSM]；理由：[...]
+- 状态枚举 switch：按前置选择固定 default/`-Wswitch` 策略
 - 事件队列容量/满策略：[...]
 - 并发策略：[裸机主循环 / RTOS 单一所有者任务 / ...]
 
 ## 七、构建与库
 
 - CMake 或 ARM-MDK 二选一；路径 `Project/...`
-- DEBUG/RELEASE 两套
-- vendor 库/启动/链接来源
-- third_party 版本/来源/License
+- C 标准：C99/C11；Keil/DFP 版本是否足以生成 `.uvprojx`
+- DEBUG/RELEASE 两套；CMakePresets 或 Keil 两套 target
+- vendor 库/启动/链接来源；common/err 来源
+- third_party 版本/来源/License；事件总线/模块边界规则
 - CMake/Keil include paths、宏、源文件分组
+- 是否输出 `docs/memory-budget.md` 与 map 检查结果
 
 ## 八、验证计划
 
 - [ ] DEBUG/RELEASE 编译 0 警告
 - [ ] host 测试（如启用）
+- [ ] `check_layers.ps1` 边界检查通过
 - [ ] 代码审查 + 防御式编程自检
 - [ ] 上板测试：串口日志/示波器/逻辑分析仪
 - [ ] map 检查 Flash/RAM
@@ -85,7 +93,8 @@
 - [ ] 目录/分层/实例管理确认
 - [ ] 命名/注释/错误码/状态机/OOP 确认
 - [ ] 库版本/来源/License 确认
-- [ ] CMake 或 ARM-MDK 确认
+- [ ] CMake 或 ARM-MDK 确认；C 标准确认；Keil 工程策略确认
+- [ ] switch/default 策略确认
 - [ ] DEBUG/RELEASE 两套确认
 - [ ] 引脚表与硬件搭建文档一致
 - [ ] 用户确认后才生成代码

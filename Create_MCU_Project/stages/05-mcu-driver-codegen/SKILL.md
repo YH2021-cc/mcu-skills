@@ -1,6 +1,6 @@
 ---
 name: mcu-driver-codegen
-description: 按需求、硬件选型、功能拆解与硬件搭建文档，生成完整的 MCU 工程代码与工程配置。先按固定顺序确认：裸机/RTOS（RTOS 必须选定 LTS 版本）、HAL/标准库、GUI（需要时选 LVGL 版本与 UI 来源）、空项目/CubeMX 工程、CMake/ARM-MDK；始终生成 DEBUG 与 RELEASE。按 app / middleware / drivers / bsp / third_party / ui 分层，BSP 统一管理 GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化与引脚映射，支持多实例按 ID 统一管理；驱动与上层使用统一 err_t、OOP、状态机、命名/注释规范，并做代码审查与防御性编程自检。
+description: 按需求、硬件选型、功能拆解与硬件搭建文档，生成完整的 MCU 工程代码与工程配置。先按固定顺序确认：裸机/RTOS（RTOS 必须选定 LTS 版本）、HAL/标准库、GUI（需要时选 LVGL 版本与 UI 来源）、空项目/CubeMX 工程、CMake/ARM-MDK；始终生成 DEBUG 与 RELEASE。按 app / common / middleware / drivers / bsp / third_party / ui 分层，BSP 统一管理 GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化与引脚映射，支持多实例按 ID 统一管理；驱动与上层使用统一 err_t、OOP、状态机、命名/注释规范，并做代码审查与防御性编程自检。
 allowed-tools: 
 disable: false
 disable-model-invocation: false
@@ -56,10 +56,15 @@ disable-model-invocation: false
 
 让用户选择 **CMake** 或 **ARM-MDK（Keil）**：
 
-- CMake：`Project/CMake/CMakeLists.txt`，不生成 `Project/MDK-ARM/`
+- CMake：`Project/CMake/CMakeLists.txt` + `CMakePresets.json`，不生成 `Project/MDK-ARM/`
 - ARM-MDK：`Project/MDK-ARM/<project>.uvprojx`，不生成 `Project/CMake/`
 
-两者都要有 DEBUG/RELEASE。具体见 `references/01-prework.md`。
+同时确认：
+
+- **C 标准**：默认 C99；只有工具链/现有工程明确支持并需要时才用 C11（`_Static_assert`/`_Alignas` 不能无条件假设可用）。
+- **Keil 工程策略**：能确认 Keil/DFP/器件包版本才生成 `.uvprojx`；否则生成 `Project/MDK-ARM/README.md`（按 `assets/keil-setup-template.md`），不得伪造打不开的工程。
+- `switch/default` 策略：普通 switch 默认 `default`；状态枚举是否用 `-Wswitch` 省略 default，要写入约定书并配套入口范围检查。
+- 两者都要有 DEBUG/RELEASE。具体见 `references/01-prework.md`、`references/14-build.md`。
 
 ## 2. 读取输入与检测现状
 
@@ -72,7 +77,7 @@ disable-model-invocation: false
 
 同时检测现有工程：
 
-- 是否存在 `.ioc`、`Core/`、`Drivers/`、CMake/MDK 工程、`third_party/`、已有 `app/middleware/drivers/bsp/ui`
+- 是否存在 `.ioc`、`Core/`、`Drivers/`、CMake/MDK 工程、`third_party/`、已有 `app/common/middleware/drivers/bsp/ui`
 - 现有工程使用的库、RTOS、GUI、构建方式
 - 已有代码的命名/错误码/注释风格（已有项目优先保持一致；若与本文规范冲突，先向用户确认是否迁移）
 
@@ -83,6 +88,7 @@ disable-model-invocation: false
 先输出《工程约定书》（模板见 `assets/convention-sheet.md`），至少包含：
 
 - 前置问题答案：裸机/RTOS + LTS 版本、HAL/标准库、GUI + LVGL 版本 + UI 来源、空项目/CubeMX、CMake/ARM-MDK、DEBUG/RELEASE
+- C 标准（默认 C99）、Keil/DFP 是否足以生成 `.uvprojx`、状态枚举 switch 策略
 - MCU、时钟、引脚表、外设/总线实例、DMA 资源
 - 目录树
 - 命名、注释、`err_t`、OOP/状态机策略
@@ -96,7 +102,10 @@ disable-model-invocation: false
 ```text
 ProjectName/
 ├── app/                    # 只放产品业务、流程、状态管理
-│   └── app_config.h
+│   ├── app_config.h
+│   ├── app.h
+│   └── app_main.c
+├── common/                 # 公共基础：err.h/err.c、纯类型；不依赖任何上层
 ├── middleware/             # 硬件无关可复用组件与适配层
 ├── drivers/                # 板外芯片驱动（DHT11、SHT30、W25Q64…）
 ├── bsp/                    # 片上资源与板级资源
@@ -122,13 +131,14 @@ ProjectName/
 ├── third_party/            # 外部库源码：FreeRTOS/LVGL/LwIP/FatFs 等
 ├── ui/                     # 所有 UI 代码、素材、UI 配置；不放 LVGL 源码
 ├── Project/                # 二选一：CMake 或 MDK-ARM
-│   ├── CMake/CMakeLists.txt
-│   └── MDK-ARM/<project>.uvprojx
+│   ├── CMake/CMakeLists.txt + CMakePresets.json
+│   └── MDK-ARM/<project>.uvprojx 或 README.md
 ├── tests/                  # 可选，PC 单测/桩
 └── docs/                   # 可选：coding_standard.md 等
 ```
 
 - `app/`：业务任务、命令处理、业务流程、控制策略、状态管理、模式切换、联动；不碰 HAL/CubeMX/寄存器、不关心 UART 实例/SPI 引脚/芯片时序。
+- `common/`：不含任何业务/硬件依赖的公共基础：`err.h/err.c`、纯类型、编译期辅助；任何层都可以包含它，它不能反向包含任何层。
 - `middleware/`：软定时器、超时管理、CRC、事件总线、发布订阅、队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 的适配与配置；**硬件无关**。
 - `drivers/`：板外芯片/设备的读写协议与芯片时序；**不写具体引脚、不写业务判断**。
 - `bsp/`：GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、板级初始化、引脚映射、时钟树、NVIC、片内 Flash、板载 LED/按键/蜂鸣器；**不写设备语义、不写业务**。
@@ -147,6 +157,7 @@ bsp → 厂商库/寄存器
 middleware →（无硬件依赖；可使用 third_party 的通用能力，但不得依赖 app/drivers/bsp）
 ui → app 对外接口 + third_party（LVGL）
 third_party → 上游自身
+app / middleware / drivers / bsp / ui → common（仅公共类型/错误码）
 ```
 
 **禁止越层**：`app` 不出现 `HAL_*`/寄存器/`UART_HandleTypeDef`；`drivers` 不出现引脚和外设寄存器；`bsp` 不写“显示什么/何时显示/业务状态机”；`middleware` 不依赖 `bsp`/`drivers`/`app`。
@@ -176,7 +187,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - 每个实例的引脚、时钟、DMA、优先级来自 `bsp/board/bsp_pin_map.h` / `bsp_config.h`
 - 板载 LED/按键/蜂鸣器归 BSP；板外芯片归 `drivers/`
 - 片内 Flash 归 BSP；外部 Flash 芯片归 drivers
-- BSP 公共头不暴露 HAL/StdPeriph 句柄/寄存器类型；内部实现可调用 HAL/LL/StdPeriph/寄存器
+- BSP 公共头不暴露 HAL/StdPeriph 句柄/寄存器类型；只包含 `common/err.h` 与标准类型；内部实现可调用 HAL/LL/StdPeriph/寄存器
 - BSP 对外统一 `err_t`，厂商状态在 BSP 内部映射，不让 `HAL_StatusTypeDef` 泄漏到上层
 - **多实例按 ID 统一管理**，而不是每个实例一套重复 BSP；DMA 也要按实例/通道显式配置，不能只支持一个 UART 的 DMA
 - 不依赖厂商专属初始化钩子文件；时钟、中断、DMA、引脚初始化由 BSP 的 `bsp_clock`/`bsp_irq`/`bsp_dma`/`bsp_board` 组织
@@ -204,8 +215,8 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 ## 6. middleware / third_party / app / ui
 
-- `middleware/`：自己写的通用能力与第三方适配/配置；硬件无关。可包含 `err.c/h`、CRC、环形缓冲、软定时器、事件总线、日志、Shell、参数存储等。
-- `third_party/`：外部库源码（FreeRTOS、LVGL、LwIP、FatFs 等），**不改上游**；记录版本/来源/License；升级整包替换。
+- `middleware/`：自己写的通用能力与第三方适配/配置；硬件无关。可包含 CRC、环形缓冲、软定时器、事件总线、日志、Shell、参数存储等；`err` 放 `common/`。事件总线规则见 `references/17-event-bus.md`。
+- `third_party/`：外部库源码（FreeRTOS、LVGL、LwIP、FatFs 等），**不改上游**；记录版本/来源/License；升级整包替换。规则见 `references/16-third-party.md`。
 - `app/`：只实现产品要做什么；任务编排、命令、业务流程、控制策略、状态管理。不得直接操作 HAL/CubeMX/寄存器。
 - `ui/`：所有界面代码/素材/`lv_conf.h`；LVGL 源码放 `third_party/`；UI 只调用 app 对外接口/消息，不直接访问传感器、GPIO、DMA。
 - `main`：只做最小系统/板级初始化 + app 入口；是否 RTOS 由前置问题决定。
@@ -231,7 +242,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 - 所有可失败函数返回 `err_t`；`ERR_OK == 0`，负数为错误；禁止裸 `int/-1`/`bool` 混用。
 - 模块错误按区间分段（通用、UART、I2C、SPI、CAN、Flash/EEPROM、协议、GPIO/ADC/PWM/TIM/DMA/EXTI 等）。
-- **统一错误码头文件不 include HAL**；BSP 内部把 HAL/Std 状态映射为 `err_t`，公共 API 不泄漏厂商错误类型。
+- **统一错误码** `common/err.h` 不 include HAL；BSP 内部把 HAL/Std 状态映射为 `err_t`，公共 API 不泄漏厂商错误类型。
 - 每个返回 `err_t` 的调用必须检查；明确忽略时写 `(void)` 并说明理由。
 - 失败路径资源释放与成功路径对称；错误原样传播，不吞根因。
 
@@ -271,8 +282,10 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - RELEASE：优化 `-Os`/`-O2`，`NDEBUG`/`RELEASE=1`，关闭调试输出，保留必要错误记录。
 - 两套都必须能编译通过；不要只给用户一套。
 - 构建二选一：
-  - CMake：`Project/CMake/`，不生成 `Project/MDK-ARM/`
+  - CMake：`Project/CMake/` + `CMakePresets.json`，不生成 `Project/MDK-ARM/`
   - ARM-MDK：`Project/MDK-ARM/`，不生成 `Project/CMake/`
+- C 标准默认 C99；C11 必须经约定书确认工具链/工程支持，不默认使用 `_Static_assert`/`_Alignas`。
+- ARM-MDK：确认 Keil/DFP/器件包版本才生成 `.uvprojx`；否则生成 `Project/MDK-ARM/README.md`（`assets/keil-setup-template.md`），不伪造工程。
 - 源文件、启动文件、链接脚本、芯片库、include 路径、宏定义必须完整；CMake 和 MDK 不能同时存在。
 - 外部库（FreeRTOS/LVGL 等）放 `third_party/`；`ui/lv_conf.h` 作为 UI 配置。
 - 生成后编译：`-Wall -Wextra`，目标 **0 警告**；建议 `-Werror`。看 map 评估 Flash/RAM。
@@ -284,20 +297,21 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 生成完成后按以下顺序自检：
 
-1. **分层**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`ui` 不越层。
-2. **资源**：BSP UART/I2C/SPI/DMA 多实例 ID 映射完整；没有只支持单个实例的遗留接口。
+1. **分层**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；运行 `assets/check_layers.cmd`（或 `powershell -ExecutionPolicy Bypass -File assets/check_layers.ps1`），并按 `references/18-module-boundaries.md` 检查模块边界。
+2. **资源**：BSP UART/I2C/SPI/DMA/ADC/PWM/TIM/EXTI 多实例 ID 映射完整；没有只支持单个实例的遗留接口。
 3. **错误与防御**：所有 `err_t` 调用都处理；指针/长度/容量检查；无 malloc/递归；无未初始化状态；ISR 安全。
-4. **状态机**：状态图/事件表/转移表齐全；无入口/出口立即切换；有默认安全态。
+4. **状态机**：状态图/事件表/转移表齐全；无入口/出口立即切换；switch/default 策略与约定书一致；有默认安全态。
 5. **命名/注释**：`_t`、前缀、单位、指针所有权、Doxygen、行内“为什么”齐全。
-6. **构建**：DEBUG/RELEASE 都能编译；0 警告；CMake 和 MDK 不混用；源文件/启动/链接/宏/include 完整。
-7. **审查**：用 `references/10-code-review.md` 和 `references/11-defensive-programming.md` 过一遍，列出未满足项。
-8. **报告**：列出生成文件树、库版本/来源/License、构建命令、测试结果、未验证的硬件假设。
+6. **构建**：C 标准按约定书（默认 C99）；DEBUG/RELEASE 都能编译；0 警告；CMake/MDK 不混用；Keil 未确认版本时使用 README 而不是伪造 `.uvprojx`；源文件/启动/链接/宏/include 完整。
+7. **测试**：host 测试（启用时）覆盖状态机历史/路径；Fake/Mock 未编进固件；输出 `docs/memory-budget.md` 或用模板记录 map 预算。
+8. **审查**：用 `references/10-code-review.md` 和 `references/11-defensive-programming.md` 过一遍，列出未满足项。
+9. **报告**：列出生成文件树、库版本/来源/License、构建命令、测试结果、未验证的硬件假设。
 
 ## 10. 参考文件
 
 - `references/01-prework.md`：前置问答、RTOS/LTS、HAL/标准库、GUI、项目形态、构建
-- `references/02-architecture.md`：分层、目录、依赖、app/middleware/drivers/bsp/third_party/ui 边界
-- `references/03-bsp.md`：BSP 资源 ID、多实例 UART/I2C/SPI/DMA、时钟/NVIC/Flash、板级初始化
+- `references/02-architecture.md`：分层、目录、依赖、app/common/middleware/drivers/bsp/third_party/ui 边界
+- `references/03-bsp.md`：BSP 资源 ID、多实例 UART/I2C/SPI/DMA/ADC/PWM/TIM/EXTI、时钟/NVIC/Flash、板级初始化
 - `references/04-drivers.md`：设备驱动、DHT11 示例、无引脚依赖、回调、句柄、错误处理
 - `references/05-oop.md`：C 面向对象、生命周期、ops、继承、所有权、并发、模式与抽象克制
 - `references/06-state-machine.md`：FSM/HSM/表驱动/状态模式选择、事件队列、禁止立即切换
@@ -308,15 +322,33 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `references/11-defensive-programming.md`：防御式编程规则与 UB/并发/存储检查
 - `references/12-rtos.md`：RTOS 选择、LTS、任务/队列/ISR、静态分配、单一所有者
 - `references/13-gui.md`：LVGL 版本/UI 来源、`ui/` 目录、GUI 风格与线程约束
-- `references/14-build.md`：CMake/ARM-MDK、DEBUG/RELEASE、源文件/库/启动/链接
-- `references/15-host-testing.md`：PC 桩、Fake/Mock、纯逻辑测试
+- `references/14-build.md`：CMake/ARM-MDK、C99/C11、DEBUG/RELEASE、CMakePresets、Keil 工程策略、源文件/库/启动/链接
+- `references/15-host-testing.md`：PC 桩、Fake/Mock、状态机历史/路径覆盖、纯逻辑测试
+- `references/16-third-party.md`：third_party 版本/来源/License、不得修改、patch 规则
+- `references/17-event-bus.md`：事件定义、发布订阅、ISR 投递、队列满策略、固定订阅槽、避免递归
+- `references/18-module-boundaries.md`：模块边界四问、单一职责/高内聚低耦合/接口/隐藏实现/可替换检查
 
 ### assets
 
-- `assets/convention-sheet.md`：前置选择 + 目录 + 资源/构建/验证确认表
-- `assets/err.h` / `assets/err.c`：统一 `err_t` 模板（不 include HAL）
+- `assets/convention-sheet.md`：前置选择 + C 标准/Keil/switch 策略 + 目录 + 资源/构建/验证确认表
+- `assets/err.h` / `assets/err.c`：统一 `err_t` 模板（生成到 `common/`，不 include HAL）
 - `assets/bsp_uart_template.h`：BSP 多实例 UART ID 接口模板
-- `assets/CMakeLists.template.txt`：`Project/CMake` 模板（DEBUG/RELEASE）
+- `assets/bsp_gpio_template.h`：BSP GPIO 资源 ID 接口模板
+- `assets/bsp_i2c_template.h`、`bsp_spi_template.h`、`bsp_dma_template.h`：共用总线多实例接口模板
+- `assets/bsp_adc_template.h`、`bsp_pwm_template.h`、`bsp_tim_template.h`、`bsp_exti_template.h`：BSP 外设接口模板
+- `assets/bsp_pin_map_template.h`：BSP 引脚别名/资源 ID 映射模板
+- `assets/app_template.h`、`assets/app_main_bare.c`、`assets/app_main_rtos.c`：app 接口与入口模板
+- `assets/mw_fsm.h/.c`、`assets/mw_fsm_table.h/.c`：状态机框架/转移表模板
+- `assets/drv_template.h/.c`：驱动句柄/ops/静态分配模板
+- `assets/mw_static_pool.h/.c`：静态对象池模板
+- `assets/ui_screen_template.h/.c`：UI 屏幕接口模板
+- `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
+- `assets/check_layers.ps1`/`.cmd`：分层/边界检查脚本
+- `assets/CMakeLists.template.txt`、`assets/CMakePresets.template.json`：CMake 与 Debug/Release presets
+- `assets/keil-setup-template.md`：无法确认 Keil/DFP 时的工程设置 README 模板
+- `assets/third_party_manifest_template.txt`：`third_party/MANIFEST.sha256` 模板
+- `assets/make_third_party_manifest.ps1`/`.cmd`：生成 third_party 哈希清单
+- `assets/memory-budget-template.md`：Flash/RAM/栈/堆预算模板
 
 ## 11. 生成后的回复格式
 
@@ -336,7 +368,9 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - RTOS 不给 LTS 版本；HAL/标准库在同一工程混用；不确认 MCU 支持就瞎选。
 - 空项目假装库已获取，或覆盖 CubeMX 已生成文件。
 - 把 UI 代码放进 LVGL 源码目录，或把 LVGL 源码放进 `ui/`。
-- `app` 调 HAL/寄存器；`drivers` 写 GPIO/引脚；`bsp` 写业务/设备语义。
+- `app` 调 HAL/寄存器；`drivers` 写 GPIO/引脚；`bsp` 写业务/设备语义；`common` 依赖上层；BSP 依赖 middleware。
+- C 标准未确认就使用 C11 特性/C99 不兼容代码；未确认 Keil/DFP 就伪造 `.uvprojx`。
+- 没有运行边界检查/主机测试，或把 Fake/测试桩编进固件；内存预算只写“够用”没有 map 依据。
 - 每个 UART/I2C/SPI 复制一套 BSP，只支持单实例，DMA 只支持一个通道。
 - BSP 公共头泄漏 `HAL_*`/`UART_HandleTypeDef`/寄存器；错误码混用 `bool`/`-1`。
 - 驱动文件里写 `static` 可变实例状态、使用 `malloc`、回调不带 `p_ctx`。

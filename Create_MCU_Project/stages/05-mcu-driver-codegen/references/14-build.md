@@ -10,31 +10,35 @@
 Project/
 └── CMake/
     ├── CMakeLists.txt
-    └── ...
+    └── CMakePresets.json        # Debug/Release 配置
 ```
 
 - `Project/MDK-ARM/` 不存在。
-- 从 `Project/CMake` 作为 source dir：`cmake -S Project/CMake -B build/Debug -DCMAKE_BUILD_TYPE=Debug`。
+- 从 `Project/CMake` 作为 source dir：`cmake --preset debug -S Project/CMake`；或 `cmake -S Project/CMake -B build/Debug -DCMAKE_BUILD_TYPE=Debug`。
+- `CMakePresets.template.json` 默认 generator 为 `Ninja`；实际工具链不同则改 generator 和 `CMAKE_MAKE_PROGRAM`。
 - 源路径使用 `${CMAKE_CURRENT_LIST_DIR}/../..` 指向工程根。
+- 默认 **C99**；仅在约定书确认工具链支持并需要 C11 特性时改为 C11。不要把 `_Static_assert`/`_Alignas` 无条件写进 C99 工程。
 
 ### ARM-MDK
 
 ```text
 Project/
 └── MDK-ARM/
-    ├── <project>.uvprojx
-    └── ...
+    ├── <project>.uvprojx        # 仅 Keil/DFP/器件包版本明确时生成
+    └── README.md                # 无法确认版本时生成工程设置说明
 ```
 
 - `Project/CMake/` 不存在。
 - 工程中建 DEBUG/RELEASE 两个 target（或至少两套配置），两套都可构建。
-- 分组：`app`、`middleware`、`drivers`、`bsp`、`third_party`、`ui`、`Drivers`、`Core`、`Application`（启动）。
+- 分组：`app`、`common`、`middleware`、`drivers`、`bsp`、`third_party`、`ui`、`Drivers`、`Core`、`Application`（启动）。
 - Include paths 覆盖所有层与 `ui/lv_conf.h` 所在目录。
+- **不能确认 Keil 版本/DFP 时不得伪造 `.uvprojx`**：生成 `Project/MDK-ARM/README.md`，写清分组、文件、include、宏、启动文件、链接脚本、DEBUG/RELEASE target 和下载设置；由用户在 Keil 中建立工程。已有 Keil 工程优先复用。
+- 模板：`assets/keil-setup-template.md`（README 形式）和 `assets/CMakePresets.template.json`。
 
 ## 2. 源文件与库
 
 - 显式列出源文件或按目录收集；不要把测试/PC 桩打进目标固件。
-- `Core/` 启动/系统/中断；`Drivers/` 厂商库；`third_party/` 外部库；`ui/` UI 源码。
+- `Core/` 启动/系统/中断；`Drivers/` 厂商库；`common/` 公共基础；`third_party/` 外部库；`ui/` UI 源码。
 - `third_party` 源码不改；版本/来源/License 在约定书写清。
 - 没有使用的库不要加入构建；RTOS/LVGL 由前置选择决定。
 - `ui/` 源码加入构建；`third_party/lvgl` 源码加入构建；`lv_conf.h` 位于 `ui/`。
@@ -69,6 +73,7 @@ set(APP_SRC
     ${PROJECT_ROOT}/Core/Src/main.c
     ${PROJECT_ROOT}/Core/Src/stm32f1xx_it.c
     ${PROJECT_ROOT}/app/app_main.c
+    ${PROJECT_ROOT}/common/err.c
     ${PROJECT_ROOT}/bsp/board/board.c
     ${PROJECT_ROOT}/bsp/bsp_gpio.c
     ${PROJECT_ROOT}/bsp/bsp_uart.c
@@ -80,6 +85,7 @@ add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${PROJECT_ROOT}/Core/Inc
     ${PROJECT_ROOT}/app
+    ${PROJECT_ROOT}/common
     ${PROJECT_ROOT}/middleware
     ${PROJECT_ROOT}/drivers
     ${PROJECT_ROOT}/bsp
@@ -103,13 +109,16 @@ else()
 endif()
 ```
 
-- 实际模板见 `assets/CMakeLists.template.txt`。
+- 实际模板见 `assets/CMakeLists.template.txt`，presets 模板见 `assets/CMakePresets.template.json`。
 - 不要同时生成 `Project/MDK-ARM`。
+- README 模板见 `assets/keil-setup-template.md`；不能确认 Keil/DFP 时用它代替 `.uvprojx`。
 
 ## 6. 生成后检查
 
 - [ ] 启动文件/链接脚本/系统文件/头文件来源正确
 - [ ] 只生成 CMake 或 MDK 一种构建
+- [ ] C 标准已按约定书确认（默认 C99）
+- [ ] ARM-MDK 若未确认 Keil/DFP，生成 README 而不是伪造 `.uvprojx`
 - [ ] DEBUG/RELEASE 都能编译
 - [ ] `-Wall -Wextra` 0 警告（建议 `-Werror`）
 - [ ] 源文件/启动/库/宏/include 完整

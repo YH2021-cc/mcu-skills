@@ -2,7 +2,8 @@
  * @file    bsp_uart.h
  * @brief   BSP 多实例 UART 统一接口示例
  * @details 同一类外设只生成一套 bsp_uart.c/h，通过 ID 映射到多个实例/句柄。
- *          公开头不出现 HAL/StdPeriph 句柄；实现内部映射厂商状态到 err_t。
+ *          生成位置：bsp/bsp_uart.h；公开头只 include common/err.h，
+ *          不出现 HAL/StdPeriph 句柄；实现内部映射厂商状态到 err_t。
  */
 #ifndef BSP_UART_H
 #define BSP_UART_H

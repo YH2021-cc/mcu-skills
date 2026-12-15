@@ -2,7 +2,8 @@
  * @file    err.h
  * @brief   统一错误码
  * @details 0 = 成功，负数 = 错误；按模块分段。
- *          本头文件不依赖 HAL/标准库，所有层均可包含；厂商状态在 BSP 内部映射。
+ *          生成位置：common/err.h。本头文件不依赖 HAL/标准库/业务层，所有层均可包含；
+ *          厂商状态在 BSP 内部映射；common 不得反向包含任何上层。
  */
 #ifndef MCU_ERR_H
 #define MCU_ERR_H

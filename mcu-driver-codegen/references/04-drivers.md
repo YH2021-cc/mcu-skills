@@ -1,4 +1,6 @@
-﻿# drivers 层规范
+# drivers 层规范
+
+> 模板：`assets/drv_template.h/.c`（静态池 + ops + ctx）；静态对象池模板：`assets/mw_static_pool.h/.c`。
 
 ## 1. 职责
 

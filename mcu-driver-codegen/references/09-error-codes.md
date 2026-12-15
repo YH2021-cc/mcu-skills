@@ -1,13 +1,13 @@
 # 统一错误码
 
-> 依据 `E:\信盈达\MCU学习\学习笔记\统一错误码.md`，按新工程的 `err_t` 命名、公共头不依赖 HAL、补充外设错误区间整理。模板见 `assets/err.h`、`assets/err.c`。
+> 依据 `E:\信盈达\MCU学习\学习笔记\统一错误码.md`，按新工程的 `err_t` 命名、公共头不依赖 HAL、补充外设错误区间整理。模板见 `assets/err.h`、`assets/err.c`；生成后放 `common/err.h`、`common/err.c`。`common` 是不依赖任何层的公共基础。
 
 ## 1. 约定
 
 - 类型统一为 `err_t`；`ERR_OK == 0`，错误为负数。
 - 所有可失败函数返回 `err_t`；禁止裸 `int/-1`/`bool` 混用。
 - 默认 ASCII 字符串与错误码一一对应，`err_to_str()` 用于日志（可裁剪大小）。
-- **`err.h` 不 include HAL/StdPeriph**；厂商状态在 BSP 内部映射为 `err_t`。
+- **`common/err.h` 不 include HAL/StdPeriph**；厂商状态在 BSP 内部映射为 `err_t`。所有层 include `common/err.h`，包括 BSP 公共头；`common` 不得反向 include 任何上层。
 - 错误码按模块分段，新增错误码要选未使用区间并更新 `err_to_str()`。
 
 ## 2. 错误区间
@@ -91,7 +91,7 @@ static err_t bsp_hal_status_to_err(int hal_status)
 
 ## 6. 自检
 
-- [ ] `err.h` 不 include HAL/寄存器
+- [ ] `common/err.h` 不 include HAL/寄存器/上层；`common` 无反向依赖
 - [ ] 公共 API 只返回 `err_t`
 - [ ] 所有可失败调用都被检查/显式忽略
 - [ ] 错误码名称/区间不冲突；`err_to_str()` 覆盖

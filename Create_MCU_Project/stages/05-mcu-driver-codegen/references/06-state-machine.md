@@ -6,6 +6,7 @@
 > 3. 用 C 语言实现“面向对象”的状态机（状态即对象、Entry/Exit、HSM）
 >
 > 本地状态机笔记：FSM 三要素、函数指针版、表驱动、HSM、事件队列。
+> 生成模板：`assets/mw_fsm.h/.c`（当前/下一状态 + Entry/Run/Exit）、`assets/mw_fsm_table.h/.c`（转移列表）。
 
 ## 1. 先画图，再选实现
 

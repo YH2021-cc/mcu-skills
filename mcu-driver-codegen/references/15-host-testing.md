@@ -33,6 +33,16 @@
 - 状态机所有状态/事件/转换/默认分支
 - 状态机“历史”：同一事件从不同当前状态进入应有不同结果；逐状态覆盖每条转移、非法事件、超时/故障恢复
 - 状态机硬件操作可注入 Mock/Fake，PC 测试从初始状态驱动到目标状态
+
+## 测试资产与运行
+
+- 模板：`assets/test_template.c`（FSM 单测）、`assets/fake_bsp.h/.c`（Fake 夹具）、`assets/run_host_tests.ps1` 和 `run_host_tests.cmd`。
+- 如系统执行策略禁止直接运行 `.ps1`，用 `run_host_tests.cmd` 或 `powershell -ExecutionPolicy Bypass -File ...`。
+- 生成项目时把测试放 `tests/`，测试桩放 `tests/fakes/` 或与测试同目录；**不要编入目标固件**。
+- `tests/test_template.c` 默认编译 `common/err.c` + `middleware/mw_fsm.c` + 测试文件；实际项目按自己的源文件替换脚本参数/列表。
+- C 标准与目标一致，默认 C99；gcc 示例：`-std=c99 -Wall -Wextra -Werror`。
+- 运行脚本必须返回非零退出码失败；CI/提交前运行；生成报告写测试命令和结果。
+- Fake 只模拟接口行为，不模拟电气时序；上板仍需示波器/逻辑分析仪。
 - 协议解析：帧头、长度、CRC、序号、非法偏移、截断帧
 - 环形缓冲：满/空/回绕/单生产者单消费者
 - 数据转换/定点单位/边界/溢出

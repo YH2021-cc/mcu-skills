@@ -79,14 +79,22 @@ HAL/标准库、RTOS、LVGL 等先从官方来源或本机获取：
 - 先检测目录/构建文件，再决定把新代码放哪里；
 - 如果已有工程使用旧架构，先问用户是否迁移，不静默大规模重排。
 
-## 5. 构建方式
+## 5. 构建方式与 C 标准
 
 让用户选择：
 
 - **CMake**：`Project/CMake/CMakeLists.txt`；不生成 `Project/MDK-ARM/`
 - **ARM-MDK（Keil）**：`Project/MDK-ARM/<project>.uvprojx`；不生成 `Project/CMake/`
 
-记录 DEBUG/RELEASE 两套配置。两者不能同时存在，避免构建来源冲突。
+C 标准默认 **C99**（兼容 Keil/STM32 常用工程）；如果用户/已有工程明确使用 C11 且工具链支持，可改为 C11。C11 的 `_Static_assert`、`_Alignas`、`_Generic` 不能默认使用；C99 工程用编译期数组断言等替代。
+
+ARM-MDK 工程策略：
+
+- 能确认 Keil 版本、Device Family Pack/器件包版本、启动文件时，才生成 `<project>.uvprojx`；
+- 无法确认时，生成 `Project/MDK-ARM/README.md`（工程分组、include、宏、启动文件、DEBUG/RELEASE target、链接脚本、下载设置），不得伪造无法打开的 `.uvprojx`；
+- 用户提供的 Keil 工程优先沿用，不覆盖其工程设置。
+
+记录 DEBUG/RELEASE 两套配置、C 标准、Keil 工程策略。CMake/ARM-MDK 不能同时存在，避免构建来源冲突。
 
 ## 6. 其他必须对齐的信息
 
@@ -105,7 +113,8 @@ HAL/标准库、RTOS、LVGL 等先从官方来源或本机获取：
 - [ ] HAL/标准库
 - [ ] 是否 GUI；如使用，LVGL 版本与 UI 来源
 - [ ] 空项目/已有工程；库来源/版本/获取失败的处理
-- [ ] CMake 或 ARM-MDK
+- [ ] CMake 或 ARM-MDK；C 标准（默认 C99）；Keil 工程是否可生成/需 README
 - [ ] DEBUG 与 RELEASE 两套配置
+- [ ] switch/default 策略（状态枚举是否用 `-Wswitch` 省略 default）
 - [ ] 目录、命名、错误码、OOP/状态机策略
 - [ ] 引脚/外设/板载与板外器件边界

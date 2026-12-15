@@ -1,6 +1,7 @@
 /**
  * @file    err.c
- * @brief   统一错误码实现
+ * @brief   统一错误码实现（生成位置：common/err.c）
+ * @details 不 include HAL/业务/硬件头；err_to_str() 可在 RELEASE 裁剪.
  */
 #include "err.h"
 

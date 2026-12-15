@@ -10,7 +10,7 @@
 | ② 选型 | `<系统名>硬件选型清单.md`（PCB 版加 `（PCB版）`） |
 | ③ 拆解 | `<系统名>功能拆解文档.md` |
 | ④ 搭建 | `<系统名>硬件搭建文档.md` |
-| ⑤ 代码 | `app/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/`（CMake 或 MDK-ARM 二选一） |
+| ⑤ 代码 | `app/`、`common/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/`（CMake 或 MDK-ARM 二选一） |
 
 ## 二、字段契约
 
@@ -59,13 +59,15 @@
 必须能产出：
 
 - `app/`（只放产品业务/流程/状态管理；`app_config.h`；不碰 HAL/寄存器）
+- `common/`（纯公共类型/错误码；无上层/硬件依赖）
 - `middleware/`（软定时器、CRC、事件总线、日志、协议胶水、RTOS/LVGL 适配；硬件无关）
 - `drivers/`（板外芯片/设备驱动：DHT11/SHT30/W25Q64 等；不写引脚/寄存器/业务）
 - `bsp/`（GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash/板级初始化；同类外设用 ID 统一管理多个实例）
 - `third_party/`（FreeRTOS/LVGL/LwIP/FatFs 等上游源码，不修改；版本/License 记录）
 - `ui/`（界面/素材/`lv_conf.h`；LVGL 源码不放 ui）
 - `Core/`、`Drivers/`（启动/基础初始化与厂商库）
-- `Project/`（CMake 或 ARM-MDK 二选一；DEBUG/RELEASE 两套）
+- `Project/`（CMake 或 ARM-MDK 二选一；DEBUG/RELEASE 两套；C 标准/Keil 策略明确）
+- `Assets`：模板/边界检查/测试脚本与 memory budget 结果
 - 工程约定书、库版本/来源、自检报告
 
 ## 三、交接摘要格式
