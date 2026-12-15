@@ -24,7 +24,7 @@ err_t cfg_apply(app_config_t *p_out, uint16_t ch, const app_config_t *p_cfg)
 
 - 所有指针入参（除非文档声明可空）先判 NULL；可空参数在注释标注。
 - 数组入参必须同时传长度；访问前 `idx < len`。
-- 枚举入参校验合法集合，switch 配 `default`。
+- 枚举入参校验合法集合，switch 配 `default`（状态/事件枚举若为了 `-Wswitch` 省略 default，入口/外部数据必须先做范围过滤并约定全枚举覆盖）。
 - DMA 缓冲/`__packed` 成员取地址等对齐要求校验或静态断言。
 
 ## 2. 指针生命周期
@@ -56,7 +56,7 @@ memcpy(dst, src, len);
 
 ## 5. 分支完整性
 
-- 每个 `switch` 有 `default`，执行 fail-safe（不是静默 fallthrough）。
+- 每个 `switch` 有 `default`，执行 fail-safe（不是静默 fallthrough）；状态/事件枚举 switch 若为 `-Wswitch` 省略 default，必须有入口范围检查与全枚举覆盖约定。
 - 每个 `case` 显式 `break`/`return`/注释 fallthrough。
 - 布尔错误判断写 `if (err != ERR_OK)`，不要 `if (err)`。
 - 参数/枚举越界返回错误，不要继续访问数组。

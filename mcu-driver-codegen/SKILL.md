@@ -238,6 +238,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 ### 7.4 OOP（以 `references/05-oop.md` 为准）
 
 - 多实例/多实现/桩测试/跨板复用才使用 OOP；单一实现/硬实时直接调用，不为了模式而模式。
+- 依赖倒置：业务依赖“显示/读写/存储”的能力接口，不依赖具体 LCD/OLED/EINK 实现；不要在业务层用 `screen_type` 分支。C 的封装/继承/多态分别用 struct+static/opaque、首成员 base、ops 表实现；但差异会损坏数据时不要强行统一接口。
 - 状态放对象句柄；`static const` ops 表；回调带 `p_ctx`；不透明句柄要配合静态对象池/调用方存储。
 - `init/deinit` 幂等；初始化失败按 LIFO 顺序回滚；调用方先 `= {0}`；禁止返回未初始化对象。
 - 禁止 `malloc/free`（MCU 路径）；禁止递归；对象池要有 `in_use`/代次/越界检查。
@@ -249,11 +250,14 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 ### 7.5 状态机（以 `references/06-state-machine.md` 为准）
 
 - 写代码前先画状态图，列全状态（State）、事件（Event）、转换（Transition）、动作和失败路径。
-- 2～3 个简单状态/事件：`enum + switch`；规则密集/状态较多：转移表；每状态动作复杂：状态 ops 表；存在层级：HSM。
+- 状态少、每个状态只几行动作：`enum + switch`；转移多/规则密集：状态表；每状态内部复杂/多实例/多人维护：状态模式；横切事件多/有层级：HSM。
+- switch：所有转移走统一出口、公共事件前置；状态变量不对外暴露；`default` 与 `-Wswitch` 的取舍要在规范中固定（不写 default 时必须有入口范围检查）。
+- 状态表：稀疏用转移列表；通配行放表尾、写清“从上到下命中即停”；entry/action 表判空；表/状态对象加 `const`；停留期行为用 do 表或外部任务。
+- 状态模式：handler 只返回下一状态，dispatch 统一完成退出→切换→进入；状态指针只在模块内部，日志/协议/存储用整数 id；必要时校验状态指针。
 - 事件用事件队列（中断入队、主循环按序出队），不要用单个全局变量承接异步事件。
-- 只在事件处理中“请求”切换；**不要在 OnEntry/OnExit 中立即切换**；`default` 必须进入安全态。
-- 状态爆炸时拆分状态机/子状态机；不是所有变化都该成为状态（正交标志用 bool）。
-- 记录状态转移日志（可裁剪到环形缓冲）。
+- 不在 OnEntry/OnExit 中立即切换；状态爆炸时拆分状态机/子状态机；不是所有变化都该成为状态（正交标志用 bool）。
+- 四条不变量：转移单出口、表/状态对象 const、状态对外用整数、转移记录环形缓冲。
+- 不要凭代码行数判断性能；DWT/周期测量要写清优化等级、事件位置、Flash 等待、measurement 范围；ROM 按符号比较 `.text`/`.rodata`。
 
 ## 8. DEBUG / RELEASE 与构建
 
