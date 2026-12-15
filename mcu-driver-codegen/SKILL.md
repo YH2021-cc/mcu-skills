@@ -239,6 +239,8 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 - 多实例/多实现/桩测试/跨板复用才使用 OOP；单一实现/硬实时直接调用，不为了模式而模式。
 - 依赖倒置：业务依赖“显示/读写/存储”的能力接口，不依赖具体 LCD/OLED/EINK 实现；不要在业务层用 `screen_type` 分支。C 的封装/继承/多态分别用 struct+static/opaque、首成员 base、ops 表实现；但差异会损坏数据时不要强行统一接口。
+- 接口/ops 表在构造/初始化时绑定且为 `const`；接口函数调用前判空；向下转型用类型枚举/魔数/ops 哨兵检查；Debug 可加断言，不能裸转换。
+- 结构体成员按对齐排序（大成员在前），用 `sizeof` 核实；DMA/寄存器结构体按硬件/ABI 要求显式对齐；接口/插件/多硬件变体适合 OOP，简单工具/热路径/极小 MCU 不要过度抽象。
 - 状态放对象句柄；`static const` ops 表；回调带 `p_ctx`；不透明句柄要配合静态对象池/调用方存储。
 - `init/deinit` 幂等；初始化失败按 LIFO 顺序回滚；调用方先 `= {0}`；禁止返回未初始化对象。
 - 禁止 `malloc/free`（MCU 路径）；禁止递归；对象池要有 `in_use`/代次/越界检查。

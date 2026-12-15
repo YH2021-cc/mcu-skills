@@ -1,6 +1,6 @@
 # C 面向对象（OOP）规则
 
-> 依据 `代码生成.md` 指定的两份 OOP 文档与微信文章《嵌入式架构师必修：用 struct 和 void* 构建可扩展的对象系统》整理：`E:\51\1\嵌入式C面向对象_视频总结.md`、`F:\MCU项目架构\兆鸣嵌入式-C语言面向对象编程·嵌入式实战-内容总结.md`。
+> 依据 `代码生成.md` 指定的两份 OOP 文档与微信文章《嵌入式架构师必修：用 struct 和 void* 构建可扩展的对象系统》（含付费部分）整理：`E:\51\1\嵌入式C面向对象_视频总结.md`、`F:\MCU项目架构\兆鸣嵌入式-C语言面向对象编程·嵌入式实战-内容总结.md`。
 
 ## 1. 先决定“要不要抽象”
 
@@ -126,7 +126,111 @@ OOP 是一种设计思想，不是 C++ 的语法专利；C 用 `struct` + 函数
 - 禁止 Singleton 全局；板载真唯一硬件用静态模块封装即可。
 - 常用 GoF 模式不够清爽时，先退回到普通函数/switch/结构体。
 
-## 11. 自检
+## 11. 文章实战补充：对象系统、接口与避坑
+
+### 11.1 最小对象骨架
+
+```c
+typedef struct shape_s shape_t;
+typedef struct shape_ops_s shape_ops_t;
+
+struct shape_ops_s {
+    void (*draw)(shape_t *p_self);
+    int  (*get_area)(shape_t *p_self);
+    void (*destroy)(shape_t *p_self);
+};
+
+struct shape_s {
+    int x;
+    int y;
+    int color;
+    const shape_ops_t *ops;   /* 指向只读 vtable */
+};
+
+typedef struct rectangle_s {
+    shape_t parent;           /* 基类必须在首位 */
+    int width;
+    int height;
+} rectangle_t;
+```
+
+- 构造时绑定 `ops`：`self->parent.ops = &rectangle_ops;`
+- 每个实现导出 `static const shape_ops_t rectangle_ops = { ... };`
+- 业务层只调 `shape_draw(p_shape)`，不写 `if (type == ...)`。
+- 上面的 `shape_ops_t` 是“接口/虚函数表”的最小实现；接口只含方法、不含数据。
+
+### 11.2 接口/依赖倒置（ILogger 示例）
+
+```c
+typedef struct ilogger_s ilogger_t;
+struct ilogger_s {
+    void (*write)(ilogger_t *p_self, const char *p_msg);
+    void (*flush)(ilogger_t *p_self);
+};
+```
+
+具体实现把接口放首位：
+
+```c
+typedef struct {
+    ilogger_t interface;   /* 必须首位 */
+    int baud_rate;
+} uart_logger_t;
+```
+
+业务函数 `system_log(ilogger_t *p_logger, const char *p_msg)` 只依赖接口；UART/Flash/Network 实现可替换。接口中的函数指针必须在构造/初始化时绑定；调用前检查 `p_logger`/`write`/`flush`。
+
+### 11.3 类型安全与向下转型
+
+- 强制转换不做运行时检查；错误向下转型可能读错内存。
+- Debug 模式加类型枚举/魔数，提供 `shape_to_rectangle()` 等安全转换函数；失败返回 `NULL`。
+- `ops` 指针也可作为哨兵：`if (base->ops != &rectangle_ops) return NULL;`。
+- 魔数用于检测内存被踩坏；发布版可保留，成本是每个对象 4 字节。
+- `void *ctx`/`container_of` 同样需要空指针、类型、生命周期检查。
+
+### 11.4 内存对齐/布局
+
+```c
+struct bad_shape {        /* 可能因对齐产生 3 字节填充 */
+    char flag;
+    int x;
+    char type;
+    int y;
+};
+
+struct good_shape {
+    int x;
+    int y;
+    char flag;
+    char type;
+    char padding[2];      /* 显式说明，不依赖编译器 */
+};
+```
+
+- 大成员（指针/int）在前，小成员（char/bool）在后；用 `sizeof()` 验证。
+- 结构体首成员/base 与对齐要同时考虑；DMA/外设寄存器结构体按 ABI/硬件要求显式对齐。
+- 不要为了省几个字节用 `#pragma pack` 破坏成员对齐/访问；确需打包时检查总线/异常。
+- 容器组件（链表节点等）可放结构体内任意位置，配合 `container_of`；仍需检查空指针/生命周期。
+
+### 11.5 性能与使用边界
+
+- 虚函数调用通常比直接调用多 1～2 次内存读取；IO 密集场景可忽略，微秒级中断/百万次数学回环要测量。
+- 不要以“虚函数一定慢”拒掉 OOP；用 LTO/内联/直接函数表可优化；热路径按数据决定。
+- **适合 OOP**：多硬件变体、协议栈、状态机、插件/可替换实现、需要 Mock 的业务。
+- **不适合 OOP**：简单工具函数、性能关键 DSP/中断路径、资源极度受限 MCU、只有一个固定实现。
+- 渐进式重构：先用接口解耦业务/驱动，再在驱动内部复用继承/组合，最后用多态消除 `if-else`；不要一次性重写整个工程。
+
+### 11.6 文章代码审查清单
+
+- [ ] 子类父对象是否在首位？
+- [ ] vtable/ops 是否 `const`？是否在构造/初始化时绑定？
+- [ ] 接口函数与 ops 成员是否判空？是否有安全默认实现？
+- [ ] 向下转型是否有类型/魔术检查？是否有 Debug 断言？
+- [ ] 结构体布局/对齐/`sizeof` 是否检查？
+- [ ] 业务是否只依赖接口，不依赖具体实现？
+- [ ] 是否对热路径做了测量，而不是凭感觉拒绝抽象？
+
+## 12. 自检
 
 - [ ] 多实例状态在对象里，没有共享可变全局
 - [ ] 无 malloc/free；静态池有耗尽/清零/重复释放/代次检查
