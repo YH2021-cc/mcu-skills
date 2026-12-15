@@ -86,7 +86,7 @@ disable-model-invocation: false
 - MCU、时钟、引脚表、外设/总线实例、DMA 资源
 - 目录树
 - 命名、注释、`err_t`、OOP/状态机策略
-- 第三方位库版本/来源/License
+- 第三方库版本/来源/License
 - 构建配置与验证方式
 
 用户确认后才生成代码。

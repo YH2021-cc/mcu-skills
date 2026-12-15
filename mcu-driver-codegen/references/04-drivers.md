@@ -1,4 +1,4 @@
-# drivers 层规范
+﻿# drivers 层规范
 
 ## 1. 职责
 
@@ -37,6 +37,7 @@
 
 #include <stdint.h>
 #include "err.h"
+#include "bsp_gpio.h"
 
 typedef struct {
     uint8_t humi_int;   /**< 湿度整数 */
@@ -105,7 +106,7 @@ err_t dht11_init(dht11_dev_t *p_dev, const dht11_cfg_t *p_cfg);
 - 多实现/可替换、确实需要运行期切换时使用 `static const xxx_ops_t` 表。
 - 表内成员函数签名一致；公共包装函数检查 `p_dev`、`ops`、所需成员指针。
 - 可选操作可为 `NULL`，统一返回 `ERR_NOT_SUPPORT`；不要每个调用点各自裸判。
-- 实例里只保存 `const xxx_ops_t *p_ops`，不要在每个实例里复制函数表。
+- 实例里只保存 `const xxx_ops_t *ops`，不要在每个实例里复制函数表。
 - 单一固定实现不需要 ops。
 
 ## 5. 初始化/反初始化

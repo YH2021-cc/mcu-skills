@@ -1,4 +1,4 @@
-# C 面向对象（OOP）规则
+﻿# C 面向对象（OOP）规则
 
 > 依据 `代码生成.md` 指定的两份 OOP 文档整理：`E:\51\1\嵌入式C面向对象_视频总结.md`、`F:\MCU项目架构\兆鸣嵌入式-C语言面向对象编程·嵌入式实战-内容总结.md`。
 
@@ -52,10 +52,10 @@
 
 - 多实现/运行期切换时，抽 `typedef struct xxx_ops_s { ... } xxx_ops_t;`。
 - 实现表为 `static const xxx_ops_t g_xxx_ops = { ... };`，放只读段；各实例共享。
-- 实例中只存 `const xxx_ops_t *p_ops`，不每个实例复制函数表。
+- 实例中只存 `const xxx_ops_t *ops`，不每个实例复制函数表。
 - 公共包装函数做三连检查：设备非空？ops 非空？所需成员非空？失败返回 `ERR_NOT_INIT`/`ERR_NOT_SUPPORT`。
 - 可选操作可以填 `NULL` 或默认桩；团队内统一。
-- 不要直接裸调 `p_dev->p_ops->write()`；通过统一包装函数。
+- 不要直接裸调 `p_dev->ops->write()`；通过统一包装函数。
 - 单一实现不需要 ops；避免“点一个 LED 走四五层函数指针”。
 - 抽象前先确认没有掩盖硬件差异（如 SD 卡与 NOR Flash 的擦除/页边界差异）。
 
@@ -64,7 +64,7 @@
 - 优先组合/委托，不要搭深继承树；C 只适合一层公共 base。
 - 模拟继承：base 必须是派生结构第一个成员；ISO C 保证首成员偏移 0。
 - 向上转型用 `&obj.base`，不要依赖强制转换。
-- 向下转型必须校验哨兵：`if (base->p_ops != &g_xxx_ops) return NULL;`。
+- 向下转型必须校验哨兵：`if (base->ops != &g_xxx_ops) return NULL;`。
 - `container_of` 必须用 `offsetof`，不能用 `sizeof` 手工累加；检查空指针、生命周期、GNU 扩展。
 - 回调上下文优先用 `void *ctx` 传外层对象；小项目不强行套侵入式链表 + container_of。
 - 生命周期：初始化先外部依赖→内部组件→控制器；销毁严格逆序；严禁循环拥有。
