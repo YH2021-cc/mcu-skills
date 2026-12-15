@@ -255,7 +255,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - 状态放对象句柄；`static const` ops 表；回调带 `p_ctx`；不透明句柄要配合静态对象池/调用方存储。
 - `init/deinit` 幂等；初始化失败按 LIFO 顺序回滚；调用方先 `= {0}`；禁止返回未初始化对象。
 - 禁止 `malloc/free`（MCU 路径）；禁止递归；对象池要有 `in_use`/代次/越界检查。
-- 继承仅在必要时用首成员；向上转型用 `&obj.base`；向下转型必须校验 `ops`；`container_of` 注意对齐、空指针、GNU 扩展。
+- 继承仅在必要时用首成员；向上转型用 `&obj.base`；向下转型必须校验 `ops`；`container_of` 注意对齐、空指针、GNU 扩展。文章的三层首成员继承示例可用，但需类型层次真实稳定并逐层验证；默认优先组合。
 - 所有权必须明确：borrowed/deep copy/transferred；异步 DMA 缓冲区生命周期写进接口注释。
 - 并发：优先单一所有者任务；ISR 只投递；不要在 ISR 获取 mutex；共享变量 `volatile` + 临界区；文档写清线程/ISR 安全性。
 - 设计模式克制：State/Strategy/Observer/Command 按需；固定订阅槽；禁止 Singleton 全局；先考虑普通函数/switch/结构体。

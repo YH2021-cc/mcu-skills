@@ -79,8 +79,8 @@ OOP 是一种设计思想，不是 C++ 的语法专利；C 用 `struct` + 函数
 
 ## 6. 继承、组合与 container_of
 
-- 优先组合/委托，不要搭深继承树；C 只适合一层公共 base。
-- 模拟继承：base 必须是派生结构第一个成员；ISO C 保证首成员偏移 0。
+- 优先组合/委托，不要搭深继承树；常见一层公共 base。文章演示的 `Shape -> Rectangle -> Square` 三层首成员继承说明 C 可以做到，但只在类型层次真实稳定、复用收益明确时使用，并逐层验证首成员和内存布局。
+- 模拟继承：base 必须是派生结构第一个成员；ISO C 保证首成员偏移 0；多层继承时每层都遵守同一规则。
 - 向上转型用 `&obj.base`，不要依赖强制转换。
 - 向下转型必须校验哨兵：`if (base->ops != &g_xxx_ops) return NULL;`。
 - `container_of` 必须用 `offsetof`，不能用 `sizeof` 手工累加；检查空指针、生命周期、GNU 扩展。
@@ -158,6 +158,7 @@ typedef struct rectangle_s {
 - 每个实现导出 `static const shape_ops_t rectangle_ops = { ... };`
 - 业务层只调 `shape_draw(p_shape)`，不写 `if (type == ...)`。
 - 上面的 `shape_ops_t` 是“接口/虚函数表”的最小实现；接口只含方法、不含数据。
+- 文章进一步演示 `Square -> Rectangle -> Shape` 的三层首成员继承；本 skill 允许这种写法，但要求每层先满足首成员布局，且确认复用收益，默认仍优先组合。
 
 ### 11.2 接口/依赖倒置（ILogger 示例）
 
@@ -237,7 +238,7 @@ struct good_shape {
 - [ ] `init` 失败 LIFO 回滚；`deinit` 幂等
 - [ ] 回调带 ctx；先判空；销毁前注销
 - [ ] ops 表 static const；包装函数判空；单一实现不强套
-- [ ] 首成员继承只用于必要场景；向下转型校验 ops
+- [ ] 首成员继承只用于必要场景；向下转型校验 ops；多层继承逐层验证布局且未过度使用
 - [ ] 指针所有权/缓冲生命周期明确
 - [ ] 并发契约写清；ISR 不阻塞
 - [ ] 没有为了 OOP 把简单逻辑拆成多层
