@@ -9,6 +9,8 @@ cmake-build-*/
 *.hex
 *.map
 *.lst
+*.exe
+*.rsp
 
 # IDE
 .vscode/

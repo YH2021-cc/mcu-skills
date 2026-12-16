@@ -1,4 +1,4 @@
----
+﻿---
 name: mcu-lvgl-ui-design
 description: 为 MCU 项目做 LVGL 界面设计：在需求、硬件选型、功能拆解之后，确认显示/输入/内存/LVGL 版本约束，输出信息架构、视觉系统、屏幕规格、数据/事件契约、资源与性能预算，并交接给硬件搭建和代码生成。只做 UI 设计与交接，不替代代码生成；无 GUI 时跳过。
 allowed-tools: 
@@ -328,5 +328,5 @@ docs/ui/
 - `scripts/compare_ui_screenshots.py`：比较基线/当前 PNG，输出缺失、新增、尺寸和像素差异；需要 Pillow 时生成并排 diff 图
 - `scripts/README.md`：用法、依赖和退出码
 
-`assets/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
-- `assets/example-thermostat-320x240.md`
+`examples/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
+- `examples/example-thermostat-320x240.md`

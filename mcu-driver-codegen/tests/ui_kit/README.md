@@ -1,0 +1,48 @@
+# UI Kit host smoke tests
+
+针对 `assets/ui_kit/v8` 与 `assets/ui_kit/v9` 的持久化 host 测试。
+
+## 覆盖
+
+`host_v8.c` / `host_v9.c` 各创建一个 320×240 host 显示，初始化全部 30 个组件并测试基础 setter/getter：
+
+- 基础：button、card、status_bar、metric、dialog、navbar
+- 控件：switch、slider、progress、checkbox、arc、spinner、led、roller、spinbox
+- 文本/选择：textarea、dropdown、list、table、chart、keyboard
+- 状态/反馈：toast、loading、empty、error、badge、banner、tooltip
+- 表单：segmented、stepper
+- 运行期深/浅主题切换
+
+这是 smoke test：验证所有组件能编译、初始化、基本操作和主题切换；不替代目标板验证或完整交互测试。
+
+## 运行
+
+先准备与项目主版本一致的 LVGL 源码和 host `lv_conf.h`：
+
+- v8：LVGL 8.3.11
+- v9：LVGL 9.6.0
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run_host_test.ps1 `
+  -Version v8 `
+  -LvglRoot F:\lvgl `
+  -ConfDir F:\lvgl\conf
+```
+
+`-ConfDir` 省略时使用 `LvglRoot`。v9 用 `-Version v9`，include 路径按 v9 仓库布局处理。
+
+脚本会：
+
+- 收集 LVGL `src`、对应版本 `ui_kit` 的全部 `.c` 和 `host_v8.c`/`host_v9.c`
+- 用 `gcc -std=c99 -O0` 语义编译并运行；需要更严格检查时自行加 `-Wall -Wextra`
+- 运行生成的可执行文件
+- 构建产物放在 `build/`，不进仓库
+
+也可手工按脚本里的 `gcc` 参数编译；测试源本身不依赖具体工程。
+
+## 说明
+
+- host 字体使用 Montserrat；生产字体由项目裁剪。
+- 不生成屏幕截图；视觉状态见 `design/lvgl-mcu-kit/test/`。
+- 全部视觉/输入/资源结论仍需目标板验证。
+- 不把测试源/二进制放进固件目标。

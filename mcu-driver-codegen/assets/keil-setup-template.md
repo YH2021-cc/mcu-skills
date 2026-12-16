@@ -34,6 +34,7 @@
 - `bsp`：`bsp/**/*.c`
 - `third_party`：按已选 RTOS/LVGL 等加入
 - `ui`：`ui/*.c`（需要 GUI 时）
+- `ui/ui_kit`：复制所选 v8/v9 的 `ui_theme.*`、`ui_comp_*.c`、`ui_kit.h` 到 `ui/ui_kit/` 后，必须把该目录的 `.c` 文件加入工程
 
 ## 4. Include 路径
 
@@ -46,6 +47,7 @@
 - `bsp/board`
 - `third_party`（按需要）
 - `ui`（需要 GUI 时）
+- `ui/ui_kit`（使用组件库时）
 - `Drivers/...` 厂商库 include
 - LVGL/FreeRTOS 等 include（按需要）
 

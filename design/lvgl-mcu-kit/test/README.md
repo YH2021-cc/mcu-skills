@@ -1,5 +1,8 @@
 # v8 组件库组装测试
 
+> 组件视觉展板位于上一级：`components.html`（基础/状态）、`components-data.html`（数据与输入）、`components-controls.html`（控件与反馈）。三者合计覆盖 30 个代码组件。
+> 持久化 host smoke test 位于 `mcu-driver-codegen/tests/ui_kit/`（v8/v9 各 30 组件）。
+
 测试环境：LVGL 8.3.11 host 构建，320×240，RGB565，单全屏缓冲 + 软件 flush；没有接真实屏幕或开发板。字体使用 host 的 Montserrat（中文项目请换成裁剪纸库）。
 
 ## 测试 1：基础组件组装
@@ -92,6 +95,15 @@ LVGL 9.6.0 也完成了 320×240 host 运行，而不是只做头文件编译：
 - `v9-error-light.png`
 - `v9-forms-dark.png`
 - `v9-forms-light.png`
+
+## 截图基线
+
+`baselines/` 保存当前 host/展板基线：
+
+- `baselines/host/`：v8/v9 的 320×240 host 组装截图
+- `baselines/board/`：三种组件展板的深/浅截图
+
+新截图与基线比较可用 `mcu-lvgl-ui-design/scripts/compare_ui_screenshots.py`；变化需人工确认，不能只覆盖基线。
 
 ## 结论
 

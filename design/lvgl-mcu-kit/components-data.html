@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN" data-state="dark">
+<head>
+<meta charset="utf-8">
+<meta name="dsh-design" content="embedded 800x480">
+<meta name="dsh-states" content="dark:深色, light:浅色">
+<title>LVGL UI KIT · 数据与输入</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components-board.css">
+<link rel="stylesheet" href="components-extra.css">
+</head>
+<body>
+  <div class="kit">
+    <header class="kit-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="icons.svg#ic-phosphor-thermometer-bold"></use></svg>
+        </span>
+        <div>
+          <h1>LVGL UI KIT</h1>
+          <p class="sub">320×240 基准 · 数据与输入 · 1:1 组件尺寸</p>
+        </div>
+      </div>
+      <div class="head-meta">
+        <span>智控哑光夜</span>
+        <span>无业务逻辑</span>
+      </div>
+    </header>
+
+    <main class="grid grid-5">
+      <section class="panel">
+        <h2>卡片 <small>卡内分组</small></h2>
+        <div class="card-demo">
+          <small>ROOM TEMP</small>
+          <b>24.8</b>
+          <small>°C · Heating</small>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>文本输入 <small>聚焦 / 占位</small></h2>
+        <div class="field is-focus"><span>Living room</span><span class="caret">|</span></div>
+        <div class="field"><span class="placeholder">Search devices</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>下拉选择 <small>当前选项</small></h2>
+        <div class="field"><span>Auto</span><span class="caret">▾</span></div>
+        <div class="field"><span>Heat</span><span class="caret">▾</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>列表 <small>选中 / 滚动</small></h2>
+        <div class="list-demo">
+          <div class="list-row is-selected"><span>P1</span><span>Ready</span></div>
+          <div class="list-row"><span>P2</span><span>Locked</span></div>
+          <div class="list-row"><span>P3</span><span>Foul</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>键盘 <small>字符输入</small></h2>
+        <div class="key-grid">
+          <span class="key">Q</span><span class="key">W</span><span class="key">E</span><span class="key">R</span>
+          <span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="key">F</span>
+          <span class="key">Z</span><span class="key">X</span><span class="key">C</span><span class="key">⌫</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>表格 <small>行列 / 对齐</small></h2>
+        <div class="table-demo">
+          <div class="table-row"><span class="table-cell">Player</span><span class="table-cell">Score</span></div>
+          <div class="table-row"><span class="table-cell">P1</span><span class="table-cell">42</span></div>
+          <div class="table-row"><span class="table-cell">P2</span><span class="table-cell">18</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>折线图 <small>按频率更新</small></h2>
+        <svg class="chart-demo" viewBox="0 0 160 80" aria-hidden="true">
+          <line class="axis" x1="4" y1="70" x2="156" y2="70"></line>
+          <line class="axis" x1="4" y1="70" x2="4" y2="8"></line>
+          <path class="area" d="M4 62 L34 50 L64 56 L94 30 L124 40 L154 18 L154 70 L4 70 Z"></path>
+          <path class="line" d="M4 62 L34 50 L64 56 L94 30 L124 40 L154 18"></path>
+        </svg>
+      </section>
+
+      <section class="panel">
+        <h2>滚轮 <small>当前行</small></h2>
+        <div class="roller-demo">
+          <span class="roller-item">Off</span>
+          <span class="roller-window"><span class="roller-item is-selected">Heat</span></span>
+          <span class="roller-item">Cool</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>说明 <small>组件目录</small></h2>
+        <div class="card-demo">
+          <small>组件总数</small>
+          <b>30</b>
+          <small>v8 / v9 双版本</small>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>数值步进 <small>边界</small></h2>
+        <div class="spinbox-demo">
+          <span class="step-btn">−</span>
+          <span class="step-value">24</span>
+          <span class="step-btn">+</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -47,7 +47,7 @@
 
 - `ui/ui_init.c/h`：创建根对象/首屏/主题/输入设备初始化。
 - `ui/ui_<screen>.c/h`：屏幕控件与事件。
-- `ui/ui_kit/`：从 `assets/ui_kit/v8` 或 `v9` 复制的独立组件库与主题。
+- `ui/ui_kit/`：从 `assets/ui_kit/v8` 或 `v9` 复制的独立组件库与主题。构建清单必须加入 `ui/ui_kit/*.c` 和 include 路径 `ui/ui_kit`；只复制文件不加入构建会链接失败。CMake 模板会自动收集该目录，Keil 按 `keil-setup-template.md` 的 `ui/ui_kit` 分组添加。
 - `ui/ui_assets/`：图片/字体/静态数据。
 - 主题切换只在 UI 任务/主循环中调用 `ui_theme_set_mode()`；默认支持深/浅双主题运行期切换，不重建屏幕。
 - `ui` 只实现交互，不写控制策略/协议/存储业务。

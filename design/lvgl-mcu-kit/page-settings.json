@@ -11,6 +11,18 @@
         "kind": "embedded",
         "size": "320x240"
       }
+    },
+    "components-data.html": {
+      "original": {
+        "kind": "embedded",
+        "size": "800x480"
+      }
+    },
+    "components-controls.html": {
+      "original": {
+        "kind": "embedded",
+        "size": "800x480"
+      }
     }
   },
   "format": "dsh-design-studio/page-settings@1"

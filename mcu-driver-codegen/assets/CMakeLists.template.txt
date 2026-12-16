@@ -33,8 +33,15 @@ set(APP_SRC
     # drivers/*.c
     # third_party/<rtos>/*.c 或 third_party/lvgl/*.c（按前置选择）
     # ui/*.c（需要 GUI 时）
+    # ui/ui_kit/*.c（复制所选 v8/v9 组件库后由下方自动加入）
     # Drivers/...（厂商库，按 MCU/库类型）
 )
+
+# 选中版本的 ui_kit 复制到 ui/ui_kit/ 后自动加入目标；没有 GUI/kit 时不生效。
+if(EXISTS ${PROJECT_ROOT}/ui/ui_kit)
+    file(GLOB UI_KIT_SOURCES CONFIGURE_DEPENDS ${PROJECT_ROOT}/ui/ui_kit/*.c)
+    list(APPEND APP_SRC ${UI_KIT_SOURCES})
+endif()
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
 
@@ -48,6 +55,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${PROJECT_ROOT}/bsp/board
     ${PROJECT_ROOT}/third_party
     ${PROJECT_ROOT}/ui
+    ${PROJECT_ROOT}/ui/ui_kit
     # ${PROJECT_ROOT}/third_party/lvgl
     # ${PROJECT_ROOT}/third_party/FreeRTOS/Source/include
     # ${PROJECT_ROOT}/Drivers/CMSIS/Include
