@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file    ui_theme.h
  * @brief   LVGL v8 UI Kit 主题与共享样式
  * @details 深色/浅色使用同一套语义 token；运行期切换由 ui_theme_set_mode() 完成。
@@ -68,6 +68,20 @@ typedef enum {
     UI_STYLE_LABEL_SMALL_PRIMARY,
     UI_STYLE_LABEL_SMALL_WARNING,
     UI_STYLE_LABEL_SMALL_DANGER,
+    UI_STYLE_SWITCH_TRACK,
+    UI_STYLE_SWITCH_INDICATOR,
+    UI_STYLE_SWITCH_KNOB,
+    UI_STYLE_SLIDER_TRACK,
+    UI_STYLE_SLIDER_INDICATOR,
+    UI_STYLE_SLIDER_KNOB,
+    UI_STYLE_PROGRESS_TRACK,
+    UI_STYLE_PROGRESS_INDICATOR,
+    UI_STYLE_CHECKBOX_BOX,
+    UI_STYLE_CHECKBOX_BOX_CHECKED,
+    UI_STYLE_ARC_MAIN,
+    UI_STYLE_ARC_INDICATOR,
+    UI_STYLE_ARC_KNOB,
+    UI_STYLE_SCREEN,
     UI_STYLE_COUNT
 } ui_style_id_t;
 

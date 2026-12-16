@@ -168,6 +168,77 @@ static void ui_theme_apply_styles(void)
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_SMALL_PRIMARY], s_fonts.p_small, UI_COLOR_PRIMARY);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_SMALL_WARNING], s_fonts.p_small, UI_COLOR_WARNING);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_SMALL_DANGER], s_fonts.p_small, UI_COLOR_DANGER);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SWITCH_TRACK], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SWITCH_TRACK], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_SWITCH_TRACK], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_SWITCH_TRACK], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_SWITCH_TRACK], LV_RADIUS_CIRCLE);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_SWITCH_TRACK], 0);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SWITCH_INDICATOR], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SWITCH_INDICATOR], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_radius(&s_styles[UI_STYLE_SWITCH_INDICATOR], LV_RADIUS_CIRCLE);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SWITCH_KNOB], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SWITCH_KNOB], ui_theme_color(UI_COLOR_PRIMARY_INK));
+    lv_style_set_radius(&s_styles[UI_STYLE_SWITCH_KNOB], LV_RADIUS_CIRCLE);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_SWITCH_KNOB], -4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SLIDER_TRACK], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SLIDER_TRACK], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_radius(&s_styles[UI_STYLE_SLIDER_TRACK], LV_RADIUS_CIRCLE);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SLIDER_INDICATOR], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SLIDER_INDICATOR], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_radius(&s_styles[UI_STYLE_SLIDER_INDICATOR], LV_RADIUS_CIRCLE);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SLIDER_KNOB], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SLIDER_KNOB], ui_theme_color(UI_COLOR_TEXT));
+    lv_style_set_radius(&s_styles[UI_STYLE_SLIDER_KNOB], LV_RADIUS_CIRCLE);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_SLIDER_KNOB], 6);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_PROGRESS_TRACK], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_PROGRESS_TRACK], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_PROGRESS_TRACK], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_PROGRESS_TRACK], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_PROGRESS_INDICATOR], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_PROGRESS_INDICATOR], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_radius(&s_styles[UI_STYLE_PROGRESS_INDICATOR], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_CHECKBOX_BOX], LV_OPA_TRANSP);
+    lv_style_set_border_width(&s_styles[UI_STYLE_CHECKBOX_BOX], 2);
+    lv_style_set_border_color(&s_styles[UI_STYLE_CHECKBOX_BOX], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_radius(&s_styles[UI_STYLE_CHECKBOX_BOX], 4);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_CHECKBOX_BOX], 3);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_CHECKBOX_BOX_CHECKED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_CHECKBOX_BOX_CHECKED], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_border_color(&s_styles[UI_STYLE_CHECKBOX_BOX_CHECKED], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_bg_img_src(&s_styles[UI_STYLE_CHECKBOX_BOX_CHECKED], LV_SYMBOL_OK);
+    lv_style_set_text_color(&s_styles[UI_STYLE_CHECKBOX_BOX_CHECKED], ui_theme_color(UI_COLOR_PRIMARY_INK));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_ARC_MAIN], LV_OPA_TRANSP);
+    lv_style_set_arc_color(&s_styles[UI_STYLE_ARC_MAIN], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_arc_width(&s_styles[UI_STYLE_ARC_MAIN], 8);
+    lv_style_set_arc_rounded(&s_styles[UI_STYLE_ARC_MAIN], true);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_ARC_INDICATOR], LV_OPA_TRANSP);
+    lv_style_set_arc_color(&s_styles[UI_STYLE_ARC_INDICATOR], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_arc_width(&s_styles[UI_STYLE_ARC_INDICATOR], 8);
+    lv_style_set_arc_rounded(&s_styles[UI_STYLE_ARC_INDICATOR], true);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_ARC_KNOB], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_ARC_KNOB], ui_theme_color(UI_COLOR_TEXT));
+    lv_style_set_radius(&s_styles[UI_STYLE_ARC_KNOB], LV_RADIUS_CIRCLE);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_ARC_KNOB], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SCREEN], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SCREEN], ui_theme_color(UI_COLOR_BG));
+    lv_style_set_border_width(&s_styles[UI_STYLE_SCREEN], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_SCREEN], 0);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_SCREEN], 12);
 }
 
 err_t ui_theme_init(ui_theme_mode_t mode, const ui_theme_fonts_t *p_fonts)

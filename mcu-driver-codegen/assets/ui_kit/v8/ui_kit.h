@@ -12,5 +12,10 @@
 #include "ui_comp_status_bar.h"
 #include "ui_comp_metric.h"
 #include "ui_comp_dialog.h"
+#include "ui_comp_switch.h"
+#include "ui_comp_slider.h"
+#include "ui_comp_progress.h"
+#include "ui_comp_checkbox.h"
+#include "ui_comp_arc.h"
 
 #endif /* UI_KIT_H */

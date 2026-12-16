@@ -1,4 +1,4 @@
-﻿# MCU LVGL UI Kit v9
+# MCU LVGL UI Kit v9
 
 独立 LVGL **9.x** 版本；不要与 `v8/` 混用。生成前必须由用户明确选择 8.x 或 9.x。
 
@@ -10,6 +10,11 @@
 - `ui_comp_status_bar`: 状态栏（左/右文本）
 - `ui_comp_metric`: 标题 / 大读数 / 单位 / 状态
 - `ui_comp_dialog`: 遮罩 + 卡片 + 取消/确认
+- `ui_comp_switch`: 开关（LVGL `lv_switch`）
+- `ui_comp_slider`: 滑块（LVGL `lv_slider`）
+- `ui_comp_progress`: 进度条（LVGL `lv_bar`）
+- `ui_comp_checkbox`: 复选（LVGL `lv_checkbox`）
+- `ui_comp_arc`: 圆弧读数（LVGL `lv_arc`）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -50,6 +55,11 @@ ui_comp_button_cfg_t cfg = {
 ```
 
 `ui_theme_set_mode()` 更新共享样式并通知 LVGL 重新应用；不要销毁/重建屏幕。
+
+## 验证
+
+- 用 LVGL 9.6.0 头文件执行 `gcc -std=c99 -fsyntax-only -Wall -Wextra -Werror`，0 警告。
+- 已实现同等组件与运行期深/浅主题切换；尚未做真实屏幕/开发板运行。
 
 ## 约束
 

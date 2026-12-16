@@ -46,7 +46,9 @@ static const ui_theme_fonts_t fonts = {
 - 深/浅主题都必须检查文本对比度、焦点、禁用、告警和图表状态。
 - 如果 UI 设计约定只要单主题，仍保留主题接口，不能把颜色散落到组件里。
 
-## 4. 第一批组件
+## 4. 组件批次
+
+### 4.1 第一批
 
 - `ui_comp_button`：primary / secondary / danger；pressed / disabled / focus。
 - `ui_comp_card`：容器，可选标题。
@@ -54,6 +56,21 @@ static const ui_theme_fonts_t fonts = {
 - `ui_comp_metric`：标题、大读数、单位、状态；支持 normal/warning/danger 状态色。
 - `ui_comp_dialog`：遮罩、卡片、取消/确认、动作回调。
 - 图标/位图不内置于 kit；按项目资源和 Flash 预算接入。
+
+### 4.2 第二批（均为 LVGL 内置控件）
+
+| 组件 | LVGL 控件 | 说明 |
+| --- | --- | --- |
+| `ui_comp_switch` | `lv_switch` | 开关；checked 位置 + 主色区分状态 |
+| `ui_comp_slider` | `lv_slider` | 0–100 或自定义范围；回调 `VALUE_CHANGED` |
+| `ui_comp_progress` | `lv_bar` | 只读进度/电量/百分比 |
+| `ui_comp_checkbox` | `lv_checkbox` | 复选；checked 有对勾符号，不只靠颜色 |
+| `ui_comp_arc` | `lv_arc` | 270° 圆弧读数；中心可放 `ui_comp_arc_set_text` |
+
+- 这些控件不改变 LVGL 的点击、焦点、编码器语义；样式通过 `ui_theme` 注入。
+- 开关/滑块/复选框回调只上报变化，不直接写业务状态。
+- 弧形/进度条/滑块范围必须在调用前校验 `min < max`。
+- 新增组件必须继续用 LVGL 内置控件实现；不要用大量自绘替代标准控件。
 
 ## 5. 约束
 
