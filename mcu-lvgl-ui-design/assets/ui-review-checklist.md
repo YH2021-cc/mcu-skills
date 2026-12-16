@@ -41,6 +41,7 @@
 - [ ] 中文字体已裁剪；字号/字形/缺字检查
 - [ ] 字体字符集/字号/Flash 预算已按 font-subset-plan.md 估算
 - [ ] 设计 token 与代码主题已核对（design-token-sync.md），没有硬编码颜色
+- [ ] 已运行/记录 theme check 与 screenshot diff（适用时）
 - [ ] 已建立截图基线，并检查了非预期差异
 - [ ] 触摸目标/边距/圆屏安全区检查
 - [ ] focus/pressed/disabled/error 状态可见

@@ -140,7 +140,7 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 - 中文不能使用未裁剪的完整字库；按实际字符集裁剪，字体/字号数量要纳入预算。
 - 字体/字符集：使用 `assets/font-subset-plan-template.md` 做实际字形清单/字号/Flash 预算；不要把完整字库当默认。
 - 组件选择：用 `assets/component-catalog-v8-v9.md` 判断原生/组合、状态、v8/v9 差异和资源成本。
-- 设计 token ↔ 代码主题同步：使用 `assets/design-token-sync-template.md` 在实现前确认语义值和两套主题，避免文档与 `ui_theme.c/h` 漂移。
+- 设计 token ↔ 代码主题同步：使用 `assets/design-token-sync-template.md` 在实现前确认语义值和两套主题，避免文档与 `ui_theme.c/h` 漂移；代码侧可用 `scripts/check_ui_theme.py` 检查双主题完整性和硬编码颜色。
 - 视觉方向确认前，不生成大量屏幕高保真图。
 - 候选之间至少有两处不同（版式/主视觉/信息密度/主操作），不能只换颜色。
 
@@ -219,7 +219,7 @@ ui/
 - 目标板测试：裁剪/内存、刷新、触摸坐标、DMA/显示时序。
 - 使用 `ui-review-checklist.md` 逐项签字；不要用“看起来不错”代替验收。
 - 代表性屏幕完成后做一次**独立只读评审**（优先另一个能看图的 Agent/评审者）：只看截图、屏幕卡、token/预算，不改文件；按 `references/07-review-and-governance.md` 输出阻塞/重要/建议三级问题，并用 `assets/ui-review-report-template.md` 记录。
-- 使用 `assets/ui-screenshot-baseline-template.md` 记录 host/目标板截图基线；代码/主题/字体变化后对比，不静默覆盖非预期差异。
+- 使用 `assets/ui-screenshot-baseline-template.md` 记录 host/目标板截图基线；可用 `scripts/compare_ui_screenshots.py` 比较当前截图与基线，代码/主题/字体变化后对比，不静默覆盖非预期差异。
 - 没有独立评审者时至少写清“未独立评审”的原因；不要把自查冒充独立评审。
 - 如果环境有 `aidogui-designer-lvgl` 或 LVGL PC 模拟器，优先用 LVGL 原生预览；HTML 设计稿只能用于早期线框确认，不能代替目标实现验证。
 - 设计文档之间冲突时按 `references/07-review-and-governance.md` 的优先级列出并决定，不静默合并。
@@ -321,6 +321,12 @@ docs/ui/
 - `assets/font-subset-plan-template.md`
 - `assets/design-token-sync-template.md`
 - `assets/ui-screenshot-baseline-template.md`
+
+### scripts
+
+- `scripts/check_ui_theme.py`：检查 `UI_COLOR_*` 双主题完整性、palette 缺项、组件硬编码颜色/主题分支
+- `scripts/compare_ui_screenshots.py`：比较基线/当前 PNG，输出缺失、新增、尺寸和像素差异；需要 Pillow 时生成并排 diff 图
+- `scripts/README.md`：用法、依赖和退出码
 
 `assets/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
 - `assets/example-thermostat-320x240.md`

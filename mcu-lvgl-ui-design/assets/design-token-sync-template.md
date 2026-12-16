@@ -90,3 +90,11 @@ LV_COLOR_MAKE(
 - 不新增第二套 `DESIGN.md`；以项目现有设计文档 + token 文件为设计侧来源，以代码主题模块为运行来源。
 - 主题切换不能放在 ISR 中；不要销毁/重建屏幕来切换主题。
 - 发现冲突时按 `references/07-review-and-governance.md` 的优先级处理。
+
+可运行 `scripts/check_ui_theme.py` 输出代码侧颜色表和缺项/硬编码检查，再填入本表：
+
+```text
+python scripts/check_ui_theme.py \
+  --theme-c ui/ui_theme.c --theme-h ui/ui_theme.h \
+  --components-dir ui --report docs/ui/reviews/theme-check.md
+```

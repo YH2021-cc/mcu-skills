@@ -76,3 +76,17 @@
 - [ ] 非预期变化已记录，未静默更新基线
 - [ ] 基线更新有原因/确认
 - [ ] 未验证项写清原因
+
+## 7. 对比脚本
+
+可用 `scripts/compare_ui_screenshots.py` 生成缺失/新增/像素差异报告：
+
+```text
+python scripts/compare_ui_screenshots.py \
+  --baseline docs/ui/baselines \
+  --current test-output/screenshots \
+  --report docs/ui/reviews/screenshot-diff.md \
+  --diff-dir test-output/ui-diff
+```
+
+需要逐像素差异和并排图时安装 Pillow；没有 Pillow 时脚本仍检查缺失/新增和字节哈希。
