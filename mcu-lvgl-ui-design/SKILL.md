@@ -27,6 +27,20 @@ disable-model-invocation: false
 
 本 skill 产出**可实施的 UI 设计规格和交接包**，不直接生成最终 `ui/*.c`。最终 LVGL 代码由代码生成阶段负责；如果使用 LVGL 可视化工具直接导出代码，导出物作为设计输入，由代码生成阶段集成和审查。
 
+### 0.1 任务分流
+
+不要对小改动机械地跑完整流程：
+
+| 任务 | 走法 |
+| --- | --- |
+| 新项目、方向不明确、要重新设计 | 完整流程：约束 → 信息架构 → 方向 → 屏幕卡/组件 → 交接 |
+| 已有 `docs/ui/`，只改一屏/添加状态 | 轻量路径：先读现有屏幕卡/token/组件，复用确认过的方向，不重做整套信息架构 |
+| 只改文案、数量、某个控件或样式微调 | 直接改受影响设计/token；看目标分辨率和相邻状态，不需要重新发散方向 |
+| 只做评审、要求不改文件 | 只读评审：看截图 + 屏幕卡/token，交问题清单，不进入修正循环 |
+| 存量项目 UI 改造 | 先盘点现有 tokens/组件/流程，保留品牌资产与业务逻辑，从共享源头改 |
+
+MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/输入/内存/LVGL 版本确认。完整路径的方向/屏幕确认门只用于新设计和方向不明的任务。
+
 ## 1. 前置确认（按顺序）
 
 ### 1.1 先确认 MCU/显示/输入约束
@@ -62,7 +76,7 @@ disable-model-invocation: false
 - LVGL 精确版本（含补丁版本，如 8.3.11 / 9.6.0）以项目锁定为准；记录来源/License、是否已集成、`lv_conf.h` 在哪里。
 - UI 来源：
   - 用户提供设计：按截图/设计稿/交互说明；只做可行性修正，不擅自改视觉风格。
-  - 根据需求设计：先给 2～3 个方向，确认后再做高保真。
+  - 根据需求设计：默认先给 **1 个主方向**，确认后再做高保真；用户要求比较时，再给 2～3 个低成本方向（先不展开完整三屏）。
 - 是否已有 `docs/ui/` 或 UI 设计文档；已有则复用并检查，不重复设计。
 
 ### 1.3 确认项目规模
@@ -101,7 +115,7 @@ disable-model-invocation: false
 
 > 可复用已有 `ui-design` 做视觉探索，用 `aidogui-designer-lvgl` 或 LVGL PC 模拟器做原生预览；它们不是硬依赖。设计交付仍以 `docs/ui/` 的 screen cards/tokens/契约为准，不能只交一张 HTML/截图。
 
-先给 2～3 个方向（例如工业仪表/智能家居/手持穿戴），选定一个后落 token：
+默认先给 **1 个主方向**；用户要求时才给 2～3 个低成本候选。先写方向卡（用 `assets/direction-card-template.md`）：用户/任务、主角/主动作、基线/偏离、方向、字体/色彩/主视觉、动效/状态；还要写 MCU 可行性结论。选定一个后落 token：
 
 - 颜色：背景/表面/主色/文本/边框/危险/警告/成功/禁用；**组件库默认同时支持深色和浅色两套主题**，两套都必须完整；项目明确只做一种时要在约定书写明
 - 状态：default/pressed/focused/selected/disabled/error
@@ -119,6 +133,7 @@ disable-model-invocation: false
 - 小屏/低资源优先“样式驱动”（圆角、边框、简单形状、纯色/渐变），少用大图片和大量阴影/透明。
 - 中文不能使用未裁剪的完整字库；按实际字符集裁剪，字体/字号数量要纳入预算。
 - 视觉方向确认前，不生成大量屏幕高保真图。
+- 候选之间至少有两处不同（版式/主视觉/信息密度/主操作），不能只换颜色。
 
 ## 5. 第三阶段：屏幕规格和组件库
 
@@ -194,7 +209,10 @@ ui/
 - 输入测试：触摸、编码器/按键焦点、软键盘、返回/取消、超时。
 - 目标板测试：裁剪/内存、刷新、触摸坐标、DMA/显示时序。
 - 使用 `ui-review-checklist.md` 逐项签字；不要用“看起来不错”代替验收。
+- 代表性屏幕完成后做一次**独立只读评审**（优先另一个能看图的 Agent/评审者）：只看截图、屏幕卡、token/预算，不改文件；按 `references/07-review-and-governance.md` 输出阻塞/重要/建议三级问题，并用 `assets/ui-review-report-template.md` 记录。
+- 没有独立评审者时至少写清“未独立评审”的原因；不要把自查冒充独立评审。
 - 如果环境有 `aidogui-designer-lvgl` 或 LVGL PC 模拟器，优先用 LVGL 原生预览；HTML 设计稿只能用于早期线框确认，不能代替目标实现验证。
+- 设计文档之间冲突时按 `references/07-review-and-governance.md` 的优先级列出并决定，不静默合并。
 
 ## 9. 输出与交接
 
@@ -208,6 +226,8 @@ docs/ui/
 ├── ui-event-contract.md             # UI model / 事件 / 命令
 ├── asset-budget.md                  # 字体/图片/动画/显示缓冲预算
 ├── hardware-interface-requirements.md # 给硬件搭建的显示/触摸/背光/输入需求
+├── directions/                      # 可选：方向卡/低成本候选
+├── reviews/                         # 独立评审报告与复检记录
 ├── mockups/                         # 可选：LVGL 原生预览/截图/设计稿
 └── ui-review-checklist.md           # 已填写的检查结果
 ```
@@ -224,6 +244,7 @@ docs/ui/
 
 - [ ] 确认了 GUI 缺口、显示/输入/内存和 LVGL 版本
 - [ ] UI 来源和风格已经用户确认
+- [ ] 默认一个主方向；候选方向是低成本方向卡，不是默认多套完整高保真
 - [ ] 信息架构/导航先于高保真确认
 - [ ] 屏幕有状态、数据、事件、跳转和验收条件
 - [ ] 颜色/字体/间距/状态 token 明确，中文/对比度/焦点已检查
@@ -232,6 +253,8 @@ docs/ui/
 - [ ] UI 不直接访问硬件；只通过 app 接口/事件
 - [ ] 单 UI 任务/主循环；无 ISR 操作 LVGL
 - [ ] 已做输入、长文本、错误/空状态、目标分辨率验证
+- [ ] 代表性屏幕已做独立只读评审，或写明未评审原因
+- [ ] 设计文档冲突已列出并按优先级决定
 - [ ] 代码生成交接包完整，未把设计稿当实现
 
 反模式：
@@ -255,6 +278,7 @@ docs/ui/
 - `references/04-screen-specs.md`
 - `references/05-lvgl-handoff.md`
 - `references/06-performance-and-validation.md`
+- `references/07-review-and-governance.md`
 
 ### assets
 
@@ -267,4 +291,6 @@ docs/ui/
 - `assets/asset-budget-template.md`
 - `assets/lvgl-version-matrix.md`
 - `assets/ui-review-checklist.md`
+- `assets/direction-card-template.md`
+- `assets/ui-review-report-template.md`
 - `assets/example-thermostat-320x240.md`
