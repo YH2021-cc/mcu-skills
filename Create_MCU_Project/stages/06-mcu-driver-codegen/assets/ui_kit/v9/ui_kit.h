@@ -32,5 +32,10 @@
 #include "ui_comp_loading.h"
 #include "ui_comp_empty.h"
 #include "ui_comp_error.h"
+#include "ui_comp_badge.h"
+#include "ui_comp_banner.h"
+#include "ui_comp_tooltip.h"
+#include "ui_comp_segmented.h"
+#include "ui_comp_stepper.h"
 
 #endif /* UI_KIT_H */

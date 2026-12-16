@@ -119,6 +119,22 @@ static const ui_theme_fonts_t fonts = {
 - Navbar 不使用图片图标；返回文字由配置传入，便于中文字库/符号字库裁剪。
 - Empty/Error 的标题/说明/按钮文案都由调用方传入；组件不写业务文案。
 
+### 4.6 第六批（表单与状态组合）
+
+| 组件 | LVGL 实现 | 说明 |
+| --- | --- | --- |
+| `ui_comp_badge` | `lv_obj` + 标签 | 状态徽标；neutral/info/warning/danger |
+| `ui_comp_banner` | `lv_obj` + 标签 + 可选 `ui_comp_button` | 横幅提示；border severity；可带操作 |
+| `ui_comp_tooltip` | `lv_obj` + 标签 | 提示气泡；手动 show/hide |
+| `ui_comp_segmented` | `lv_obj` + `lv_btn`/`lv_button` + 标签 | 2～4 项互斥选择；set_selected |
+| `ui_comp_stepper` | `ui_comp_button` ×2 + 标签 | 数值步进；边界禁用和回调 |
+
+- 第六批仍是 LVGL 基础对象/已有按钮的组合，不引入新控件。
+- `badge` 与 `banner` 的 severity 只用 token 样式；不在组件里写死颜色。
+- `segmented` 的选中态用 `LV_STATE_CHECKED`；v8 用 `lv_btn_create`，v9 用 `lv_button_create`。
+- `tooltip` 不做自动计时；需要时由页面/UI 事件层控制 show/hide。
+- v8/v9 两版都已 host 组装测试；未做目标板运行。
+
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。

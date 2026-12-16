@@ -30,6 +30,11 @@
 - `ui_comp_loading`: 加载状态（spinner + 标签）
 - `ui_comp_empty`: 空状态（标题/说明/可选按钮）
 - `ui_comp_error`: 错误状态（危险标题/说明/重试按钮）
+- `ui_comp_badge`: 状态徽标（neutral/info/warning/danger）
+- `ui_comp_banner`: 提示横幅（severity + 可选操作按钮）
+- `ui_comp_tooltip`: 提示气泡（手动 show/hide）
+- `ui_comp_segmented`: 2～4 项分段选择（互斥状态）
+- `ui_comp_stepper`: 数值步进（-/值/+，含边界禁用）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -77,7 +82,7 @@ ui_comp_button_cfg_t cfg = {
 - 已实现同等组件与运行期深/浅主题切换；尚未做真实屏幕/开发板运行。
 - v9.6 的 `lv_list` 已弃用，因此 `ui_comp_list` 使用 `lv_obj` flex 列 + `lv_button`；v8 版本使用 `lv_list`。
 - 第四批 v9 的 table 使用 `set_row_count/set_column_count/set_column_width`，chart 使用 `lv_chart_set_axis_range`，并省略了 v9 不存在的 `LV_PART_TICKS` 样式。
-- 已做 v9 host 运行：第一批/第二批、第三批、第四批、第五批各自的 320×240 组装测试均 PASS；未做真实屏幕/开发板运行。
+- 已做 v9 host 运行：第一批/第二批、第三批、第四批、第五批、第六批各自的 320×240 组装测试均 PASS；未做真实屏幕/开发板运行。
 
 ## 约束
 

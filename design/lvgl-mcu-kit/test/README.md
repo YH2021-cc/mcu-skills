@@ -60,6 +60,17 @@
 - `v8-feedback-dark.png`
 - `v8-error-light.png`
 
+## 测试 6：第六批状态与表单组件
+
+- 徽标、横幅、提示气泡、分段选择、数值步进
+- 验证 severity 更新、横幅操作回调、分段互斥及回调、步进边界/回调、tooltip show/hide
+- 深/浅主题切换
+
+截图：
+
+- `v8-forms-dark.png`
+- `v8-forms-light.png`
+
 ## v9 host 运行
 
 LVGL 9.6.0 也完成了 320×240 host 运行，而不是只做头文件编译：
@@ -68,6 +79,7 @@ LVGL 9.6.0 也完成了 320×240 host 运行，而不是只做头文件编译：
 - 第三批：下拉、加载指示、状态灯、列表
 - 第四批：滚轮、数值输入、表格、折线图、键盘
 - 第五批：导航栏、Toast、加载、空状态、错误状态
+- 第六批：徽标、横幅、提示气泡、分段选择、数值步进
 
 结果均 PASS，截图包括：
 
@@ -78,6 +90,8 @@ LVGL 9.6.0 也完成了 320×240 host 运行，而不是只做头文件编译：
 - `v9-keyboard-light.png`
 - `v9-feedback-dark.png`
 - `v9-error-light.png`
+- `v9-forms-dark.png`
+- `v9-forms-light.png`
 
 ## 结论
 

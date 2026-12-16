@@ -30,6 +30,11 @@
 - `ui_comp_loading`: 加载状态（spinner + 标签）
 - `ui_comp_empty`: 空状态（标题/说明/可选按钮）
 - `ui_comp_error`: 错误状态（危险标题/说明/重试按钮）
+- `ui_comp_badge`: 状态徽标（neutral/info/warning/danger）
+- `ui_comp_banner`: 提示横幅（severity + 可选操作按钮）
+- `ui_comp_tooltip`: 提示气泡（手动 show/hide）
+- `ui_comp_segmented`: 2～4 项分段选择（互斥状态）
+- `ui_comp_stepper`: 数值步进（-/值/+，含边界禁用）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -79,6 +84,7 @@ ui_comp_button_cfg_t cfg = {
 - 第三批 host 测试：下拉、加载指示、文本输入、列表、状态灯；验证选中项、文本、列表回调、LED 开关、下拉展开样式和主题切换。
 - 第四批 host 测试：滚轮、数值输入、表格、折线图、键盘；验证取值/setter、表格/单元格、图表追加值、键盘绑定 textarea 和 READY 回调。
 - 第五批 host 测试：导航栏、空状态、Toast、加载状态、错误状态；验证按钮回调、Toast show/hide、错误重试回调。
+- 第六批 host 测试：徽标、横幅、提示气泡、分段选择、数值步进；验证 severity 更新、横幅操作、分段互斥及回调、步进边界/回调、tooltip show/hide 和主题切换。
 - 未做真实屏幕/开发板运行；目标板仍需验证 flush、触摸、内存和帧时间。
 
 ## 约束
