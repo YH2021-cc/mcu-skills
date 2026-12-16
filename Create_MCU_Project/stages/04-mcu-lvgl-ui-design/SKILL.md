@@ -138,6 +138,9 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 - 触摸目标要结合物理尺寸/DPI；常见社区示例使用 40～56 px 作为参考，不要把它当所有屏幕的硬性常量。
 - 小屏/低资源优先“样式驱动”（圆角、边框、简单形状、纯色/渐变），少用大图片和大量阴影/透明。
 - 中文不能使用未裁剪的完整字库；按实际字符集裁剪，字体/字号数量要纳入预算。
+- 字体/字符集：使用 `assets/font-subset-plan-template.md` 做实际字形清单/字号/Flash 预算；不要把完整字库当默认。
+- 组件选择：用 `assets/component-catalog-v8-v9.md` 判断原生/组合、状态、v8/v9 差异和资源成本。
+- 设计 token ↔ 代码主题同步：使用 `assets/design-token-sync-template.md` 在实现前确认语义值和两套主题，避免文档与 `ui_theme.c/h` 漂移。
 - 视觉方向确认前，不生成大量屏幕高保真图。
 - 候选之间至少有两处不同（版式/主视觉/信息密度/主操作），不能只换颜色。
 
@@ -158,7 +161,7 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 同时建立组件库，先定义可复用组件：
 
 - 状态栏、导航栏/返回、卡片、数值块、开关/按钮、列表/表格、图表/仪表、弹窗、Toast、空/错误状态、加载状态、屏幕键盘
-- 每个组件定义 anatomy、状态、token、事件、LVGL 控件映射
+- 每个组件定义 anatomy、状态、token、事件、LVGL 控件映射；组件选择参考 `assets/component-catalog-v8-v9.md`。
 - 屏幕优先复用组件，不要每屏复制样式
 
 ## 6. LVGL 交接设计
@@ -216,6 +219,7 @@ ui/
 - 目标板测试：裁剪/内存、刷新、触摸坐标、DMA/显示时序。
 - 使用 `ui-review-checklist.md` 逐项签字；不要用“看起来不错”代替验收。
 - 代表性屏幕完成后做一次**独立只读评审**（优先另一个能看图的 Agent/评审者）：只看截图、屏幕卡、token/预算，不改文件；按 `references/07-review-and-governance.md` 输出阻塞/重要/建议三级问题，并用 `assets/ui-review-report-template.md` 记录。
+- 使用 `assets/ui-screenshot-baseline-template.md` 记录 host/目标板截图基线；代码/主题/字体变化后对比，不静默覆盖非预期差异。
 - 没有独立评审者时至少写清“未独立评审”的原因；不要把自查冒充独立评审。
 - 如果环境有 `aidogui-designer-lvgl` 或 LVGL PC 模拟器，优先用 LVGL 原生预览；HTML 设计稿只能用于早期线框确认，不能代替目标实现验证。
 - 设计文档之间冲突时按 `references/07-review-and-governance.md` 的优先级列出并决定，不静默合并。
@@ -234,6 +238,9 @@ docs/ui/
 ├── hardware-interface-requirements.md # 给硬件搭建的显示/触摸/背光/输入需求
 ├── constraint-trace.md               # 需求/硬件/性能 → UI 决定追溯
 ├── input-focus-matrix.md             # 输入能力、焦点、按键/编码器职责
+├── font-subset-plan.md                # 字体/字符集/字号/Flash 预算（按字体裁剪需要）
+├── design-token-sync.md               # 设计 token ↔ 代码主题核对（与代码主题对接时）
+├── baselines/                        # 可选：host/目标板截图基线
 ├── directions/                      # 可选：方向卡/低成本候选
 ├── reviews/                         # 独立评审报告与复检记录
 ├── mockups/                         # 可选：LVGL 原生预览/截图/设计稿
@@ -259,6 +266,9 @@ docs/ui/
 - [ ] 信息架构/导航先于高保真确认
 - [ ] 屏幕有状态、数据、事件、跳转和验收条件
 - [ ] 颜色/字体/间距/状态 token 明确，中文/对比度/焦点已检查
+- [ ] 字体/字符集清单和 Flash 预算已按实际文案估算
+- [ ] 设计 token 与代码主题已核对，未写死颜色/按主题分支
+- [ ] 已建立 host/目标板截图基线并能识别非预期差异
 - [ ] 资源/显示缓冲/帧时间有预算
 - [ ] 使用 Flex/Grid 或给出绝对坐标理由
 - [ ] UI 不直接访问硬件；只通过 app 接口/事件
@@ -307,6 +317,10 @@ docs/ui/
 - `assets/ui-review-report-template.md`
 - `assets/ui-constraint-trace-template.md`
 - `assets/input-focus-matrix-template.md`
+- `assets/component-catalog-v8-v9.md`
+- `assets/font-subset-plan-template.md`
+- `assets/design-token-sync-template.md`
+- `assets/ui-screenshot-baseline-template.md`
 
 `assets/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
 - `assets/example-thermostat-320x240.md`

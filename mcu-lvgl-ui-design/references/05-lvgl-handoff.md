@@ -8,6 +8,7 @@
 - screen cards
 - design tokens
 - constraint trace / 输入焦点矩阵
+- font subset plan / 截图基线
 - UI model / event / command contract
 - asset budget
 - LVGL 版本/配置、屏幕分辨率/色深/输入

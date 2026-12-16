@@ -58,8 +58,9 @@ flowchart LR
 ## 4. 视觉系统
 
 - 方向与理由：[...]
-- 颜色 token：[见 design-tokens.md]
-- 字体/字号/行高：[...]
+- 颜色 token：[见 design-tokens.md；与代码主题核对见 design-token-sync.md]
+- 字体/字号/行高：[见 font-subset-plan.md]
+- 组件选择：[见 component-catalog-v8-v9.md]
 - 间距/圆角/状态/动效：[...]
 - 对比度/无障碍/焦点：[...]
 
@@ -88,7 +89,7 @@ flowchart LR
 ## 8. 资源与性能预算
 
 - 显示缓冲：[...]
-- 字体/图片/动画：[见 asset-budget.md]
+- 字体/图片/动画：[见 asset-budget.md；字体字符集见 font-subset-plan.md]
 - LVGL 对象/堆/栈：[...]
 - 目标 FPS/最大帧时间/数据刷新率：[...]
 - 最坏场景：[...]
@@ -100,6 +101,7 @@ flowchart LR
 - [ ] 状态/错误/空/加载
 - [ ] 触摸/编码器/按键/软键盘/返回
 - [ ] 目标板内存/刷新/触摸
+- [ ] 截图基线（见 baselines/ 与 ui-screenshot-baseline-template.md）
 - [ ] 未验证项与原因：[...]
 
 ## 10. 决策与未决项
