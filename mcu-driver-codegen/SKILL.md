@@ -1,6 +1,6 @@
 ---
 name: mcu-driver-codegen
-description: 按需求、硬件选型、功能拆解与硬件搭建文档，生成完整的 MCU 工程代码与工程配置。先按固定顺序确认：裸机/RTOS（RTOS 必须选定 LTS 版本）、HAL/标准库、GUI（需要时选 LVGL 版本与 UI 来源）、空项目/CubeMX 工程、CMake/ARM-MDK；始终生成 DEBUG 与 RELEASE。按 app / common / middleware / drivers / bsp / third_party / ui 分层，BSP 统一管理 GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化与引脚映射，支持多实例按 ID 统一管理；驱动与上层使用统一 err_t、OOP、状态机、命名/注释规范，并做代码审查与防御性编程自检。
+description: 按需求、硬件选型、功能拆解、硬件搭建与 UI设计文档（GUI 项目），生成完整的 MCU 工程代码与工程配置。先按固定顺序确认：裸机/RTOS（RTOS 必须选定 LTS 版本）、HAL/标准库、GUI（需要时优先读取 UI 设计中的 LVGL 版本与 UI 来源）、空项目/CubeMX 工程、CMake/ARM-MDK；始终生成 DEBUG 与 RELEASE。按 app / common / middleware / drivers / bsp / third_party / ui 分层，BSP 统一管理 GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化与引脚映射，支持多实例按 ID 统一管理；驱动与上层使用统一 err_t、OOP、状态机、命名/注释规范，并做代码审查与防御性编程自检。
 allowed-tools: 
 disable: false
 disable-model-invocation: false
@@ -10,7 +10,7 @@ disable-model-invocation: false
 
 ## 0. 适用与边界
 
-从已有的**需求文档、硬件选型、功能拆解、硬件搭建文档**出发，生成可编译的 MCU 工程代码。本 skill 不重做需求分析、器件选型、功能拆解和引脚分配；若这些文档之间冲突，停止并向用户确认。
+从已有的**需求文档、硬件选型、功能拆解、硬件搭建文档、UI设计文档（GUI 项目）**出发，生成可编译的 MCU 工程代码。本 skill 不重做需求分析、器件选型、功能拆解、UI 设计和引脚分配；若这些文档之间冲突，停止并向用户确认。
 
 **硬性门槛：前置问题没有问完、约定书没有确认，不写代码。**
 
@@ -35,15 +35,15 @@ disable-model-invocation: false
 
 已有 CubeMX 工程若已使用某套库，优先沿用；不要让同一个工程混用 HAL 与标准库。
 
-### 1.3 再问 GUI
+### 1.3 读取 UI 设计（GUI 项目）
 
 先从需求文档判断是否需要 GUI：
 
-- 不需要：默认不使用，不询问 LVGL。
+- 不需要：默认不使用，不询问 LVGL，不生成 `ui/`。
 - 需要：
-  1. 询问是否使用 LVGL，并让用户选择 **LVGL 版本**；
-  2. 询问 UI 是**用户提供设计**还是**根据需求自动设计**；
-  3. 所有 UI 文件、屏幕代码、素材、`lv_conf.h` 放 `ui/`；**LVGL 源码不放 `ui/`**，放 `third_party/`；
+  1. 若已有 `<系统>UI设计文档.md`/`docs/ui/`，直接读取其中的 LVGL 版本、UI 来源、屏幕卡、设计 token、事件/资源/性能契约；**这些信息不重复问**。
+  2. 若 GUI 项目但缺少 UI设计文档：停止并要求先完成 `stages/04-mcu-lvgl-ui-design`；只有用户明确只跑代码生成时才按原来的方式补问 LVGL 版本/UI 来源。
+  3. 所有 UI 文件、屏幕代码、素材、`lv_conf.h` 放 `ui/`；**LVGL 源码不放 `ui/`**，放 `third_party/`。
   4. 生成规则可参考 GUI Guider 的界面/对象/回调组织方式，但不得直接使用其非免费工具或复制其受限产物。
 
 ### 1.4 再问项目形态与库来源
@@ -74,6 +74,7 @@ disable-model-invocation: false
 - 硬件选型：MCU 型号、HAL/标准库支持、外设/模块、RTOS/GUI 约束
 - 功能拆解：模块、接口、状态、事件、参数
 - 硬件搭建：引脚表、总线、供电、外设实例
+- UI 设计（GUI 项目）：`<系统>UI设计文档.md`、屏幕卡、设计 token、UI 数据/事件契约、资源/性能预算
 
 同时检测现有工程：
 
