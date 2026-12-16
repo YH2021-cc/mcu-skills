@@ -68,6 +68,7 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
   - 目标帧率/最大帧时间、数据刷新率
 - **MCU 可行性门槛**：在定高保真前，先确认分辨率/色深/显示缓冲/资源/帧时间在目标 MCU 上可实现；不满足时降分辨率/色深/刷新/动画，或回退硬件选型，不要“设计漂亮但跑不动”。
 - 记录显示/输入能力探测结果；不要把“屏幕分辨率”当成唯一的显示能力，**输入方式必须一起确认**。
+- 把需求/硬件/性能/输入约束填入 `assets/ui-constraint-trace-template.md`；后续每个页面/控件都要引用来源 ID，不能从产品刻板印象补设计。
 
 ### 1.2 再确认 LVGL 与 UI 来源
 
@@ -78,6 +79,7 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
   - 用户提供设计：按截图/设计稿/交互说明；只做可行性修正，不擅自改视觉风格。
   - 根据需求设计：默认先给 **1 个主方向**，确认后再做高保真；用户要求比较时，再给 2～3 个低成本方向（先不展开完整三屏）。
 - 是否已有 `docs/ui/` 或 UI 设计文档；已有则复用并检查，不重复设计。
+- 输入能力、焦点和按键职责的细化使用 `assets/input-focus-matrix-template.md`；输入设备名称/数量必须来自硬件选型。
 
 ### 1.3 确认项目规模
 
@@ -97,7 +99,11 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 
 把“屏幕/控件会涉及的数据和事件”追溯回功能拆解；不要设计没有数据来源或没有模块负责的控件。
 
+先建立 `docs/ui/constraint-trace.md`（由 `assets/ui-constraint-trace-template.md` 填写）和输入/焦点矩阵；如果输入能力不足或冲突，先回退硬件选型，不要用 UI 假设补齐。
+
 ## 3. 第一阶段：信息架构与导航（先确认，别先画高保真）
+
+按任务形状从 `references/08-screen-patterns.md` 选屏幕模式（单值主屏、列表/选择、设置/表单、状态/告警、多对象并列、多步流程、确认/弹窗、文本输入等）；模式是结构参考，不是产品模板，必须由需求和硬件选型推导。
 
 输出并让用户确认：
 
@@ -226,13 +232,15 @@ docs/ui/
 ├── ui-event-contract.md             # UI model / 事件 / 命令
 ├── asset-budget.md                  # 字体/图片/动画/显示缓冲预算
 ├── hardware-interface-requirements.md # 给硬件搭建的显示/触摸/背光/输入需求
+├── constraint-trace.md               # 需求/硬件/性能 → UI 决定追溯
+├── input-focus-matrix.md             # 输入能力、焦点、按键/编码器职责
 ├── directions/                      # 可选：方向卡/低成本候选
 ├── reviews/                         # 独立评审报告与复检记录
 ├── mockups/                         # 可选：LVGL 原生预览/截图/设计稿
 └── ui-review-checklist.md           # 已填写的检查结果
 ```
 
-总文档至少包含：约束、信息架构、导航、设计系统、屏幕清单、数据/事件契约、资源/性能预算、验收记录、未决项。
+总文档至少包含：约束、信息架构、导航、设计系统、屏幕清单、数据/事件契约、资源/性能预算、验收记录、未决项。约束追溯矩阵、输入/焦点矩阵、屏幕模式和方向卡都必须由需求/硬件选型推导，不使用某个产品的默认页面、按键数量或业务状态。
 
 交接：
 
@@ -243,6 +251,9 @@ docs/ui/
 ## 10. 自检与反模式
 
 - [ ] 确认了 GUI 缺口、显示/输入/内存和 LVGL 版本
+- [ ] 约束追溯矩阵已建立，页面/关键控件能追溯到需求或硬件来源
+- [ ] 输入/焦点矩阵已建立，输入设备数量/命名来自硬件选型，未按产品预设
+- [ ] 屏幕模式由需求/硬件推导，没有照搬某个产品的页面或默认按键数
 - [ ] UI 来源和风格已经用户确认
 - [ ] 默认一个主方向；候选方向是低成本方向卡，不是默认多套完整高保真
 - [ ] 信息架构/导航先于高保真确认
@@ -279,6 +290,7 @@ docs/ui/
 - `references/05-lvgl-handoff.md`
 - `references/06-performance-and-validation.md`
 - `references/07-review-and-governance.md`
+- `references/08-screen-patterns.md`
 
 ### assets
 
@@ -293,4 +305,8 @@ docs/ui/
 - `assets/ui-review-checklist.md`
 - `assets/direction-card-template.md`
 - `assets/ui-review-report-template.md`
+- `assets/ui-constraint-trace-template.md`
+- `assets/input-focus-matrix-template.md`
+
+`assets/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
 - `assets/example-thermostat-320x240.md`

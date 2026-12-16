@@ -7,6 +7,7 @@
 - `<系统>UI设计文档.md`
 - screen cards
 - design tokens
+- constraint trace / 输入焦点矩阵
 - UI model / event / command contract
 - asset budget
 - LVGL 版本/配置、屏幕分辨率/色深/输入
