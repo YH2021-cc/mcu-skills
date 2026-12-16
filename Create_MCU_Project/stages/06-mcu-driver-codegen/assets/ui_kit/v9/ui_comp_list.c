@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file    ui_comp_list.c
  * @brief   LVGL v9 列表组件（flex column；v9.6 已弃用 lv_list）
  */
@@ -102,6 +102,9 @@ err_t ui_comp_list_add_item(ui_comp_list_t *p_list, const char *p_text)
     lv_obj_add_style(p_button, ui_theme_style(UI_STYLE_BUTTON_FOCUS),
                      LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_set_size(p_button, lv_pct(100), 36);
+    lv_obj_set_flex_flow(p_button, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(p_button, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
 
     p_label = lv_label_create(p_button);
     if (p_label == NULL) {
@@ -112,7 +115,8 @@ err_t ui_comp_list_add_item(ui_comp_list_t *p_list, const char *p_text)
     lv_obj_add_style(p_label, ui_theme_style(UI_STYLE_LABEL_BODY),
                      LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_label_set_text(p_label, (p_text == NULL) ? "" : p_text);
-    lv_obj_center(p_label);
+    lv_obj_set_flex_grow(p_label, 1);
+    lv_obj_set_style_text_align(p_label, LV_TEXT_ALIGN_LEFT, 0);
 
     p_item = &p_list->items[p_list->item_count];
     p_item->p_button = p_button;

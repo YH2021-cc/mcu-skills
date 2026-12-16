@@ -27,5 +27,10 @@
 #include "ui_comp_table.h"
 #include "ui_comp_chart.h"
 #include "ui_comp_keyboard.h"
+#include "ui_comp_navbar.h"
+#include "ui_comp_toast.h"
+#include "ui_comp_loading.h"
+#include "ui_comp_empty.h"
+#include "ui_comp_error.h"
 
 #endif /* UI_KIT_H */

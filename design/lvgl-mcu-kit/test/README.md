@@ -49,10 +49,40 @@
 - `v8-keyboard-dark.png`
 - `v8-keyboard-light.png`
 
+## 测试 5：第五批组合组件
+
+- 导航栏、空状态、Toast、加载状态、错误状态
+- 验证导航返回/动作回调、空状态按钮、Toast show/hide、错误重试
+- 加载/错误状态深/浅主题切换
+
+截图：
+
+- `v8-feedback-dark.png`
+- `v8-error-light.png`
+
+## v9 host 运行
+
+LVGL 9.6.0 也完成了 320×240 host 运行，而不是只做头文件编译：
+
+- 第一批/第二批：状态栏 + 卡片 + 读数 + 弹窗；开关、滑块、进度、复选、圆弧
+- 第三批：下拉、加载指示、状态灯、列表
+- 第四批：滚轮、数值输入、表格、折线图、键盘
+- 第五批：导航栏、Toast、加载、空状态、错误状态
+
+结果均 PASS，截图包括：
+
+- `v9-first-dark.png`
+- `v9-controls-light.png`
+- `v9-list-dark.png`
+- `v9-fourth-dark.png`
+- `v9-keyboard-light.png`
+- `v9-feedback-dark.png`
+- `v9-error-light.png`
+
 ## 结论
 
-- LVGL 8.3.11 下组装测试通过；组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` / `lv_spinner` / `lv_textarea` / `lv_dropdown` / `lv_list` / `lv_roller` / `lv_spinbox` / `lv_table` / `lv_chart` / `lv_keyboard` 等内置控件及基础对象实现。
-- 四个测试均在 host 上通过；未做目标板运行。
-- v9 组件用 LVGL 9.6.0 头文件完成 `-Werror` 编译检查；尚未做 v9 host 运行或目标板运行。
+- LVGL 8.3.11 和 9.6.0 的组件库都通过 host 组装测试；未做真实屏幕/开发板运行。
+- 组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` / `lv_spinner` / `lv_textarea` / `lv_dropdown` / `lv_list` / `lv_roller` / `lv_spinbox` / `lv_table` / `lv_chart` / `lv_keyboard` 等内置控件及基础对象实现。
 - v9.6 的 `lv_list` 已弃用，v9 列表用 `lv_obj` flex 列 + `lv_button` 实现；v8 仍用 `lv_list`。
 - v9 的 table/chart API 与 v8 不同；v9 chart 没有 `LV_PART_TICKS`。
+- 两个版本的组件代码独立，不混用头文件；生成前仍需用户选择版本。

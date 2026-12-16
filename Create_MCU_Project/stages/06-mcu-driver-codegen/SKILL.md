@@ -346,7 +346,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/drv_template.h/.c`：驱动句柄/ops/静态分配模板
 - `assets/mw_static_pool.h/.c`：静态对象池模板
 - `assets/ui_screen_template.h/.c`：UI 屏幕接口模板
-- `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘）
+- `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘、导航栏、Toast、空状态、错误状态）
 - `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上；API/内部实现按 v9 独立；不与 v8 混用）
 - `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
 - `assets/check_layers.ps1`/`.cmd`：分层/边界检查脚本

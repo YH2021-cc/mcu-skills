@@ -104,6 +104,21 @@ static const ui_theme_fonts_t fonts = {
 - Chart 目前只有单 series、折线模式；多 series/柱状/散点后续再扩展。
 - 表格列宽默认可能按内部策略分配；需要时调用 `ui_comp_table_set_col_width()`，不要依赖“看起来能放下”。
 
+### 4.5 第五批（组合组件）
+
+| 组件 | LVGL 实现 | 说明 |
+| --- | --- | --- |
+| `ui_comp_navbar` | `lv_obj` + 两个 `ui_comp_button` + 标签 | 返回、标题、可选动作；不用图片/自定义绘制 |
+| `ui_comp_toast` | `lv_obj` + 标签 | 手动 `show/hide`，不自动计时 |
+| `ui_comp_loading` | `ui_comp_spinner` + 标签 | 加载状态组合 |
+| `ui_comp_empty` | `lv_obj` + 标签 + 可选按钮 | 空状态；标题/说明/动作 |
+| `ui_comp_error` | `lv_obj` + 危险标题 + 重试按钮 | 错误状态 |
+
+- 第五批不是新造控件：全部由 LVGL 基础对象和已有组件组合，仍可在 LVGL 中实现。
+- Toast 不自动隐藏；需要自动消失时由页面定时器/UI 事件层调用 `ui_comp_toast_hide()`，不要塞进组件内部阻塞。
+- Navbar 不使用图片图标；返回文字由配置传入，便于中文字库/符号字库裁剪。
+- Empty/Error 的标题/说明/按钮文案都由调用方传入；组件不写业务文案。
+
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。

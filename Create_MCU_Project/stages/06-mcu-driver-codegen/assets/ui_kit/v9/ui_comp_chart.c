@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file    ui_comp_chart.c
  * @brief   LVGL v9 折线图组件（lv_chart）
  */

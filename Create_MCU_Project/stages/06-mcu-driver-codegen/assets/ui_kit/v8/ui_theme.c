@@ -161,6 +161,7 @@ static void ui_theme_apply_styles(void)
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_BODY_MUTED], s_fonts.p_body, UI_COLOR_MUTED);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_SMALL_MUTED], s_fonts.p_small, UI_COLOR_MUTED);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_TITLE], s_fonts.p_title, UI_COLOR_TEXT);
+    ui_theme_set_label(&s_styles[UI_STYLE_LABEL_TITLE_DANGER], s_fonts.p_title, UI_COLOR_DANGER);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_LARGE], s_fonts.p_large, UI_COLOR_TEXT);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_ON_PRIMARY], s_fonts.p_body, UI_COLOR_PRIMARY_INK);
     ui_theme_set_label(&s_styles[UI_STYLE_LABEL_DANGER], s_fonts.p_body, UI_COLOR_DANGER);
