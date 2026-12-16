@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file    ui_comp_slider.h
- * @brief   LVGL v8 滑块组件（lv_slider）
+ * @brief   LVGL v9 滑块组件（lv_slider）
  */
 #ifndef UI_COMP_SLIDER_H
 #define UI_COMP_SLIDER_H

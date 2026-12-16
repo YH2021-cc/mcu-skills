@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file    ui_comp_switch.h
- * @brief   LVGL v8 开关组件（lv_switch）
+ * @brief   LVGL v9 开关组件（lv_switch）
  */
 #ifndef UI_COMP_SWITCH_H
 #define UI_COMP_SWITCH_H

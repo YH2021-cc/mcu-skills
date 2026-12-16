@@ -17,5 +17,10 @@
 #include "ui_comp_progress.h"
 #include "ui_comp_checkbox.h"
 #include "ui_comp_arc.h"
+#include "ui_comp_spinner.h"
+#include "ui_comp_textarea.h"
+#include "ui_comp_dropdown.h"
+#include "ui_comp_list.h"
+#include "ui_comp_led.h"
 
 #endif /* UI_KIT_H */

@@ -234,6 +234,68 @@ static void ui_theme_apply_styles(void)
     lv_style_set_radius(&s_styles[UI_STYLE_ARC_KNOB], LV_RADIUS_CIRCLE);
     lv_style_set_pad_all(&s_styles[UI_STYLE_ARC_KNOB], 4);
 
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_TEXTAREA], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_TEXTAREA], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_TEXTAREA], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_TEXTAREA], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_TEXTAREA], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_TEXTAREA], 8);
+    lv_style_set_text_font(&s_styles[UI_STYLE_TEXTAREA], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_TEXTAREA], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_text_font(&s_styles[UI_STYLE_TEXTAREA_PLACEHOLDER], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_TEXTAREA_PLACEHOLDER], ui_theme_color(UI_COLOR_MUTED));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_DROPDOWN], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_DROPDOWN], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_DROPDOWN], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_DROPDOWN], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_DROPDOWN], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_DROPDOWN], 8);
+    lv_style_set_text_font(&s_styles[UI_STYLE_DROPDOWN], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_DROPDOWN], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_DROPDOWN_LIST], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_DROPDOWN_LIST], ui_theme_color(UI_COLOR_SURFACE));
+    lv_style_set_border_width(&s_styles[UI_STYLE_DROPDOWN_LIST], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_DROPDOWN_LIST], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_DROPDOWN_LIST], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_DROPDOWN_LIST], 4);
+    lv_style_set_text_font(&s_styles[UI_STYLE_DROPDOWN_LIST], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_DROPDOWN_LIST], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_DROPDOWN_SELECTED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_DROPDOWN_SELECTED], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_text_color(&s_styles[UI_STYLE_DROPDOWN_SELECTED], ui_theme_color(UI_COLOR_PRIMARY_INK));
+    lv_style_set_radius(&s_styles[UI_STYLE_DROPDOWN_SELECTED], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_LIST], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_LIST], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_LIST], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_LIST], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_LIST], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_LIST], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_LIST_ITEM], LV_OPA_TRANSP);
+    lv_style_set_border_width(&s_styles[UI_STYLE_LIST_ITEM], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_LIST_ITEM], 4);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_LIST_ITEM], 8);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_LIST_ITEM_PRESSED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_LIST_ITEM_PRESSED], ui_theme_color(UI_COLOR_SURFACE));
+    lv_style_set_radius(&s_styles[UI_STYLE_LIST_ITEM_PRESSED], 4);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_LED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_LED], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_border_width(&s_styles[UI_STYLE_LED], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_LED], LV_RADIUS_CIRCLE);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_LED], 0);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_LED_ON], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_LED_ON], ui_theme_color(UI_COLOR_SUCCESS));
+    lv_style_set_border_width(&s_styles[UI_STYLE_LED_ON], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_LED_ON], LV_RADIUS_CIRCLE);
+
     lv_style_set_bg_opa(&s_styles[UI_STYLE_SCREEN], LV_OPA_COVER);
     lv_style_set_bg_color(&s_styles[UI_STYLE_SCREEN], ui_theme_color(UI_COLOR_BG));
     lv_style_set_border_width(&s_styles[UI_STYLE_SCREEN], 0);

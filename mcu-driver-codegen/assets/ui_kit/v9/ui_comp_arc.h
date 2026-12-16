@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file    ui_comp_arc.h
- * @brief   LVGL v8 圆弧读数组件（lv_arc）
+ * @brief   LVGL v9 圆弧读数组件（lv_arc）
  */
 #ifndef UI_COMP_ARC_H
 #define UI_COMP_ARC_H

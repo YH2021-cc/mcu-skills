@@ -25,8 +25,21 @@
 - `v8-controls-dark.png`
 - `v8-controls-light.png`
 
+## 测试 3：第三批组件组装
+
+- 下拉、加载指示、状态灯、文本输入、列表
+- 验证下拉选项/选中项、文本输入、列表点击回调、状态灯开关
+- 验证下拉列表展开样式和运行期深/浅主题切换
+
+截图：
+
+- `v8-more-dark.png`
+- `v8-more-light.png`
+- `v8-dropdown-open.png`
+
 ## 结论
 
-- LVGL 8.3.11 下组装测试通过；组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` 等内置控件实现。
-- 两个测试均在 host 上通过；未做目标板运行。
+- LVGL 8.3.11 下组装测试通过；组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` / `lv_spinner` / `lv_textarea` / `lv_dropdown` / `lv_list` 等内置控件及基础对象实现。
+- 三个测试均在 host 上通过；未做目标板运行。
 - v9 组件用 LVGL 9.6.0 头文件完成 `-Werror` 编译检查；尚未做 v9 host 运行或目标板运行。
+- v9.6 的 `lv_list` 已弃用，v9 列表用 `lv_obj` flex 列 + `lv_button` 实现；v8 仍用 `lv_list`。

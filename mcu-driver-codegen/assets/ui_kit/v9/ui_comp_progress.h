@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file    ui_comp_progress.h
- * @brief   LVGL v8 进度条组件（lv_bar）
+ * @brief   LVGL v9 进度条组件（lv_bar）
  */
 #ifndef UI_COMP_PROGRESS_H
 #define UI_COMP_PROGRESS_H

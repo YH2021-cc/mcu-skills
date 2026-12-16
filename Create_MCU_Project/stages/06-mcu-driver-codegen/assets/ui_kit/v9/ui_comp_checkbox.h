@@ -1,6 +1,6 @@
-/**
+﻿/**
  * @file    ui_comp_checkbox.h
- * @brief   LVGL v8 复选组件（lv_checkbox）
+ * @brief   LVGL v9 复选组件（lv_checkbox）
  */
 #ifndef UI_COMP_CHECKBOX_H
 #define UI_COMP_CHECKBOX_H

@@ -72,6 +72,23 @@ static const ui_theme_fonts_t fonts = {
 - 弧形/进度条/滑块范围必须在调用前校验 `min < max`。
 - 新增组件必须继续用 LVGL 内置控件实现；不要用大量自绘替代标准控件。
 
+### 4.3 第三批
+
+| 组件 | LVGL 实现 | 说明 |
+| --- | --- | --- |
+| `ui_comp_spinner` | `lv_spinner` | v8 创建时传 time/弧长；v9 用 `lv_spinner_set_anim_params` |
+| `ui_comp_textarea` | `lv_textarea` | 单行/多行、占位符、密码、最大长度、`VALUE_CHANGED` |
+| `ui_comp_dropdown` | `lv_dropdown` | 选项/选中项、下拉列表 theme 样式、`VALUE_CHANGED` |
+| `ui_comp_list` | v8 `lv_list`；v9 flex column + `lv_button` | v9.6 已弃用 `lv_list`，不能照抄 v8 实现 |
+| `ui_comp_led` | `lv_obj` 圆形 + theme styles | 用 lv_obj 是因为 `lv_led` 的颜色是对象字段，不随 `lv_style_t` 切换；仍由 LVGL 基础对象实现 |
+
+- v8 和 v9 的 spinner 创建 API、list 实现必须不同；不要复制同一段代码后只改版本号。
+- Dropdown 打开列表时要能继承/应用主题样式；本 kit 初始化时先创建并关闭一次列表以挂样式，避免首次打开时仍是默认外观。
+- Textarea 暂不内置键盘；键盘应作为单独组件，按 UI 设计需要再接入。
+- 所有组件只使用 LVGL 原生控件/基础对象与 theme 样式，不依赖 HTML/CSS 或图片模拟。
+
+- 图标/位图不内置于 kit；按项目资源和 Flash 预算接入。
+
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。

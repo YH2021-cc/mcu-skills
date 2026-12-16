@@ -15,6 +15,11 @@
 - `ui_comp_progress`: 进度条（LVGL `lv_bar`）
 - `ui_comp_checkbox`: 复选（LVGL `lv_checkbox`）
 - `ui_comp_arc`: 圆弧读数（LVGL `lv_arc`）
+- `ui_comp_spinner`: 加载指示（LVGL `lv_spinner`）
+- `ui_comp_textarea`: 文本输入（LVGL `lv_textarea`）
+- `ui_comp_dropdown`: 下拉选择（LVGL `lv_dropdown`）
+- `ui_comp_list`: 列表（LVGL `lv_obj` flex 列 + `lv_button`；v9.6 的 `lv_list` 已弃用）
+- `ui_comp_led`: 状态灯（LVGL `lv_obj` 圆形样式；非 `lv_led`，以便主题自动切换）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -60,6 +65,7 @@ ui_comp_button_cfg_t cfg = {
 
 - 用 LVGL 9.6.0 头文件执行 `gcc -std=c99 -fsyntax-only -Wall -Wextra -Werror`，0 警告。
 - 已实现同等组件与运行期深/浅主题切换；尚未做真实屏幕/开发板运行。
+- v9.6 的 `lv_list` 已弃用，因此 `ui_comp_list` 使用 `lv_obj` flex 列 + `lv_button`；v8 版本使用 `lv_list`。
 
 ## 约束
 
