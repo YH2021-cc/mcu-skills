@@ -20,6 +20,11 @@
 - `ui_comp_dropdown`: 下拉选择（LVGL `lv_dropdown`）
 - `ui_comp_list`: 列表（LVGL `lv_list`）
 - `ui_comp_led`: 状态灯（LVGL `lv_obj` 圆形样式；非 `lv_led`，以便主题自动切换）
+- `ui_comp_roller`: 滚轮选择（LVGL `lv_roller`）
+- `ui_comp_spinbox`: 数值输入（LVGL `lv_spinbox`）
+- `ui_comp_table`: 表格（LVGL `lv_table`）
+- `ui_comp_chart`: 折线图（LVGL `lv_chart`）
+- `ui_comp_keyboard`: 屏幕键盘（LVGL `lv_keyboard`，可绑定 textarea）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -67,6 +72,7 @@ ui_comp_button_cfg_t cfg = {
 - 在 320×240 host 显示环境中组装测试：状态栏 + 卡片 + 读数 + 三按钮 + 弹窗；验证按钮回调、弹窗确认回调、运行期深/浅切换。
 - 控制件 host 测试：开关、滑块、进度、复选、圆弧；验证初值、回调、setter 和运行期主题切换。
 - 第三批 host 测试：下拉、加载指示、文本输入、列表、状态灯；验证选中项、文本、列表回调、LED 开关、下拉展开样式和主题切换。
+- 第四批 host 测试：滚轮、数值输入、表格、折线图、键盘；验证取值/setter、表格/单元格、图表追加值、键盘绑定 textarea 和 READY 回调。
 - 未做真实屏幕/开发板运行；目标板仍需验证 flush、触摸、内存和帧时间。
 
 ## 约束

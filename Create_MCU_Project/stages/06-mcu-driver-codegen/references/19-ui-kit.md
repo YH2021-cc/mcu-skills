@@ -89,6 +89,21 @@ static const ui_theme_fonts_t fonts = {
 
 - 图标/位图不内置于 kit；按项目资源和 Flash 预算接入。
 
+### 4.4 第四批
+
+| 组件 | LVGL 实现 | 说明 |
+| --- | --- | --- |
+| `ui_comp_roller` | `lv_roller` | 滚轮选择；选中项/回调；v8/v9 `set_selected` 参数宽度不同 |
+| `ui_comp_spinbox` | `lv_spinbox` | 数值输入；范围/步长/位数/分隔符；`VALUE_CHANGED` |
+| `ui_comp_table` | `lv_table` | 表格；行列数、单元格、列宽；v8/v9 设置行列/列宽 API 名称不同 |
+| `ui_comp_chart` | `lv_chart` | 单 series 折线图；v8 用 `lv_chart_set_range`，v9 用 `lv_chart_set_axis_range`；v9 无 `LV_PART_TICKS` |
+| `ui_comp_keyboard` | `lv_keyboard` | 屏幕键盘；可绑定 textarea；READY/CANCEL 回调 |
+
+- 第四批仍保持 v8/v9 独立：table、chart 的 v9 差异已单独处理；不要跨版本复制。
+- Keyboard 只是键盘控件，不自动创建/销毁 textarea；由屏幕拥有并绑定。
+- Chart 目前只有单 series、折线模式；多 series/柱状/散点后续再扩展。
+- 表格列宽默认可能按内部策略分配；需要时调用 `ui_comp_table_set_col_width()`，不要依赖“看起来能放下”。
+
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。

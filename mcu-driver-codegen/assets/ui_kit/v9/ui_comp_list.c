@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file    ui_comp_list.c
  * @brief   LVGL v9 列表组件（flex column；v9.6 已弃用 lv_list）
  */

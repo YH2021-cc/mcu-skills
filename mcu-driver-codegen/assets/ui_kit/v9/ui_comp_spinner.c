@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file    ui_comp_spinner.c
  * @brief   LVGL v9 加载指示组件（lv_spinner）
  */

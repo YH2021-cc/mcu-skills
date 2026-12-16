@@ -20,6 +20,11 @@
 - `ui_comp_dropdown`: 下拉选择（LVGL `lv_dropdown`）
 - `ui_comp_list`: 列表（LVGL `lv_obj` flex 列 + `lv_button`；v9.6 的 `lv_list` 已弃用）
 - `ui_comp_led`: 状态灯（LVGL `lv_obj` 圆形样式；非 `lv_led`，以便主题自动切换）
+- `ui_comp_roller`: 滚轮选择（LVGL `lv_roller`）
+- `ui_comp_spinbox`: 数值输入（LVGL `lv_spinbox`）
+- `ui_comp_table`: 表格（LVGL `lv_table`）
+- `ui_comp_chart`: 折线图（LVGL `lv_chart`）
+- `ui_comp_keyboard`: 屏幕键盘（LVGL `lv_keyboard`，可绑定 textarea）
 - `ui_kit.h`: 统一入口
 
 ## 使用
@@ -66,6 +71,7 @@ ui_comp_button_cfg_t cfg = {
 - 用 LVGL 9.6.0 头文件执行 `gcc -std=c99 -fsyntax-only -Wall -Wextra -Werror`，0 警告。
 - 已实现同等组件与运行期深/浅主题切换；尚未做真实屏幕/开发板运行。
 - v9.6 的 `lv_list` 已弃用，因此 `ui_comp_list` 使用 `lv_obj` flex 列 + `lv_button`；v8 版本使用 `lv_list`。
+- 第四批 v9 的 table 使用 `set_row_count/set_column_count/set_column_width`，chart 使用 `lv_chart_set_axis_range`，并省略了 v9 不存在的 `LV_PART_TICKS` 样式。
 
 ## 约束
 

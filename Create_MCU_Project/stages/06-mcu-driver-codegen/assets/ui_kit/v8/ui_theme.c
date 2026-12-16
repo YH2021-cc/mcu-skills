@@ -296,6 +296,86 @@ static void ui_theme_apply_styles(void)
     lv_style_set_border_width(&s_styles[UI_STYLE_LED_ON], 0);
     lv_style_set_radius(&s_styles[UI_STYLE_LED_ON], LV_RADIUS_CIRCLE);
 
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_ROLLER], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_ROLLER], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_ROLLER], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_ROLLER], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_ROLLER], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_ROLLER], 8);
+    lv_style_set_text_font(&s_styles[UI_STYLE_ROLLER], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_ROLLER], ui_theme_color(UI_COLOR_TEXT));
+    lv_style_set_text_align(&s_styles[UI_STYLE_ROLLER], LV_TEXT_ALIGN_CENTER);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_ROLLER_SELECTED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_ROLLER_SELECTED], ui_theme_color(UI_COLOR_PRIMARY));
+    lv_style_set_text_color(&s_styles[UI_STYLE_ROLLER_SELECTED], ui_theme_color(UI_COLOR_PRIMARY_INK));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SPINBOX], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SPINBOX], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_SPINBOX], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_SPINBOX], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_SPINBOX], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_SPINBOX], 8);
+    lv_style_set_text_font(&s_styles[UI_STYLE_SPINBOX], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_SPINBOX], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_SPINBOX_CURSOR], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_SPINBOX_CURSOR], ui_theme_color(UI_COLOR_PRIMARY));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_TABLE], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_TABLE], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_TABLE], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_TABLE], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_TABLE], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_TABLE], 0);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_TABLE_CELL], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_TABLE_CELL], ui_theme_color(UI_COLOR_SURFACE));
+    lv_style_set_border_width(&s_styles[UI_STYLE_TABLE_CELL], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_TABLE_CELL], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_border_side(&s_styles[UI_STYLE_TABLE_CELL],
+                             LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_TOP);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_TABLE_CELL], 4);
+    lv_style_set_text_font(&s_styles[UI_STYLE_TABLE_CELL], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_TABLE_CELL], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_CHART], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_CHART], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_CHART], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_CHART], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_CHART], 8);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_CHART], 8);
+    lv_style_set_text_font(&s_styles[UI_STYLE_CHART], s_fonts.p_small);
+    lv_style_set_text_color(&s_styles[UI_STYLE_CHART], ui_theme_color(UI_COLOR_MUTED));
+    lv_style_set_line_color(&s_styles[UI_STYLE_CHART], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_line_width(&s_styles[UI_STYLE_CHART], 1);
+
+    lv_style_set_line_width(&s_styles[UI_STYLE_CHART_SERIES], 2);
+    lv_style_set_radius(&s_styles[UI_STYLE_CHART_SERIES], 3);
+    lv_style_set_pad_column(&s_styles[UI_STYLE_CHART_SERIES], 2);
+
+    lv_style_set_line_width(&s_styles[UI_STYLE_CHART_TICKS], 1);
+    lv_style_set_line_color(&s_styles[UI_STYLE_CHART_TICKS], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_pad_all(&s_styles[UI_STYLE_CHART_TICKS], 2);
+    lv_style_set_text_font(&s_styles[UI_STYLE_CHART_TICKS], s_fonts.p_small);
+    lv_style_set_text_color(&s_styles[UI_STYLE_CHART_TICKS], ui_theme_color(UI_COLOR_MUTED));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_KEYBOARD], LV_OPA_TRANSP);
+    lv_style_set_border_width(&s_styles[UI_STYLE_KEYBOARD], 0);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_KEYBOARD], 4);
+    lv_style_set_radius(&s_styles[UI_STYLE_KEYBOARD], 8);
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_KEYBOARD_BTN], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_KEYBOARD_BTN], ui_theme_color(UI_COLOR_SURFACE_2));
+    lv_style_set_border_width(&s_styles[UI_STYLE_KEYBOARD_BTN], 1);
+    lv_style_set_border_color(&s_styles[UI_STYLE_KEYBOARD_BTN], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_radius(&s_styles[UI_STYLE_KEYBOARD_BTN], 4);
+    lv_style_set_text_font(&s_styles[UI_STYLE_KEYBOARD_BTN], s_fonts.p_body);
+    lv_style_set_text_color(&s_styles[UI_STYLE_KEYBOARD_BTN], ui_theme_color(UI_COLOR_TEXT));
+
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_KEYBOARD_BTN_PRESSED], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_KEYBOARD_BTN_PRESSED], ui_theme_color(UI_COLOR_SURFACE));
+
     lv_style_set_bg_opa(&s_styles[UI_STYLE_SCREEN], LV_OPA_COVER);
     lv_style_set_bg_color(&s_styles[UI_STYLE_SCREEN], ui_theme_color(UI_COLOR_BG));
     lv_style_set_border_width(&s_styles[UI_STYLE_SCREEN], 0);

@@ -37,9 +37,22 @@
 - `v8-more-light.png`
 - `v8-dropdown-open.png`
 
+## 测试 4：第四批组件组装
+
+- 滚轮、数值输入、表格、折线图、屏幕键盘
+- 验证滚轮/数值取值与 setter、表格单元格/列宽、图表追加值、键盘绑定 textarea 和 READY 回调
+- 键盘和文本输入切换深/浅主题
+
+截图：
+
+- `v8-fourth-dark.png`
+- `v8-keyboard-dark.png`
+- `v8-keyboard-light.png`
+
 ## 结论
 
-- LVGL 8.3.11 下组装测试通过；组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` / `lv_spinner` / `lv_textarea` / `lv_dropdown` / `lv_list` 等内置控件及基础对象实现。
-- 三个测试均在 host 上通过；未做目标板运行。
+- LVGL 8.3.11 下组装测试通过；组件由 `lv_btn` / `lv_obj` / `lv_label` / `lv_switch` / `lv_slider` / `lv_bar` / `lv_checkbox` / `lv_arc` / `lv_spinner` / `lv_textarea` / `lv_dropdown` / `lv_list` / `lv_roller` / `lv_spinbox` / `lv_table` / `lv_chart` / `lv_keyboard` 等内置控件及基础对象实现。
+- 四个测试均在 host 上通过；未做目标板运行。
 - v9 组件用 LVGL 9.6.0 头文件完成 `-Werror` 编译检查；尚未做 v9 host 运行或目标板运行。
 - v9.6 的 `lv_list` 已弃用，v9 列表用 `lv_obj` flex 列 + `lv_button` 实现；v8 仍用 `lv_list`。
+- v9 的 table/chart API 与 v8 不同；v9 chart 没有 `LV_PART_TICKS`。
