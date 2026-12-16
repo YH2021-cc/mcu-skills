@@ -1,0 +1,11 @@
+{
+  "screens": {
+    "components.html": {
+      "original": {
+        "kind": "embedded",
+        "size": "800x480"
+      }
+    }
+  },
+  "format": "dsh-design-studio/page-settings@1"
+}

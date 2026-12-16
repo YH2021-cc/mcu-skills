@@ -1,0 +1,68 @@
+/* MCU LVGL UI Kit - 320×240 target, dark / light HMI
+   Style: 智控哑光夜（深色） + 同源浅色主题
+   Only use colors from this file. Do not add raw colors in screens. */
+/* dsh-fonts: noto-sans-sc | 设计台字体库（SIL OFL 1.1，免费可商用），文件在 dsh-fonts/。这段由设计台管，别手改 */
+@font-face { font-family: "Noto Sans SC"; src: url("dsh-fonts/noto-sans-sc.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* /dsh-fonts */
+:root {
+  --color-bg: #141517;
+  --color-surface: #1F2124;
+  --color-surface-2: #292B2F;
+  --color-text: #F2EEE8;
+  --color-muted: #A7A097;
+  --color-line: #303237;
+  --color-primary: #F0A35E;
+  --color-primary-pressed: #D98D48;
+  --color-primary-ink: #1E1207;
+  --color-accent: #7EC4D6;
+  --color-accent-ink: #0F1C20;
+  --color-success: #82D6A5;
+  --color-warning: #F0A35E;
+  --color-danger: #FF7C72;
+  --color-disabled: #6B665F;
+  --color-disabled-surface: #27292D;
+  --color-focus: #F4B57A;
+
+  /* 4 sizes max on the screen: 12 / 16 / 24 / 40 */
+  --font-ui: "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --text-xs: 12px;
+  --text-md: 16px;
+  --text-xl: 24px;
+  --text-display: 40px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+
+  --shadow-card: 0 8px 20px rgba(0, 0, 0, .35);
+  --dur-fast: 120ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Light mode is a first-class state, not a temporary skin.
+   Keep the same semantic token names so components do not branch on theme. */
+[data-state="light"] {
+  --color-bg: #F3EFE7;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #E9E3D8;
+  --color-text: #221F1A;
+  --color-muted: #6F6A60;
+  --color-line: #D7D1C5;
+  --color-primary: #F0A35E;
+  --color-primary-pressed: #D98D48;
+  --color-primary-ink: #1E1207;
+  --color-accent: #2E7B88;
+  --color-accent-ink: #FFFFFF;
+  --color-success: #1F7A4D;
+  --color-warning: #A2601B;
+  --color-danger: #B3261E;
+  --color-disabled: #9A948A;
+  --color-disabled-surface: #E2DDD4;
+  --color-focus: #B86A2B;
+  --shadow-card: 0 8px 20px rgba(0, 0, 0, .12);
+}
