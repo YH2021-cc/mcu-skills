@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN" data-state="light">
+<head>
+<meta charset="utf-8">
+<meta name="dsh-design" content="embedded 320x240">
+<meta name="dsh-states" content="light:暖瓷表盘, dark:石墨表盘">
+<title>Oil UI 试运行 · 暖瓷表盘</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: var(--text-md);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  .screen {
+    width: 320px;
+    height: 240px;
+    padding: 12px 16px;
+    background: var(--color-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .status {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--text-xs);
+    letter-spacing: .06em;
+    color: var(--color-muted);
+  }
+  .mode { color: var(--color-accent); }
+  .dial-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .dial-box {
+    position: relative;
+    width: 136px;
+    height: 136px;
+    flex: 0 0 auto;
+  }
+  .dial { width: 136px; height: 136px; display: block; }
+  .dial .track { fill: none; stroke: var(--color-line); stroke-width: 8; stroke-linecap: round; }
+  .dial .value { fill: none; stroke: var(--color-primary); stroke-width: 8; stroke-linecap: round; }
+  .readout {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    padding-top: 45px;
+  }
+  .readout .number {
+    font-size: var(--text-display);
+    line-height: .9;
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+  .readout .unit {
+    margin-left: 4px;
+    font-size: var(--text-md);
+    color: var(--color-muted);
+  }
+  .state {
+    font-size: var(--text-xs);
+    letter-spacing: .04em;
+    color: var(--color-primary);
+  }
+  .state span { color: var(--color-muted); }
+  .actions { display: flex; gap: 8px; height: 44px; }
+  .btn {
+    flex: 1;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
+    font-size: var(--text-md);
+    line-height: 1;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    color: var(--color-primary-ink);
+  }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+  }
+  .btn:active { background: var(--color-surface-2); }
+  .btn-primary:active { background: var(--color-primary-pressed); }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <header class="status">
+      <span>LIVING ROOM</span>
+      <span class="mode">AUTO</span>
+    </header>
+
+    <main class="dial-area">
+      <div class="dial-box">
+        <svg class="dial" viewBox="0 0 160 160" aria-hidden="true">
+          <!-- 270-degree arc; start at 135deg, end at 405deg (45deg) -->
+          <circle class="track" cx="80" cy="80" r="62"
+                  stroke-dasharray="292 390"
+                  transform="rotate(135 80 80)"></circle>
+          <circle class="value" cx="80" cy="80" r="62"
+                  stroke-dasharray="205 390"
+                  transform="rotate(135 80 80)"></circle>
+        </svg>
+        <div class="readout">
+          <span class="number" data-var="temp">24.8</span>
+          <span class="unit">°C</span>
+        </div>
+      </div>
+      <div class="state">HEATING <span>· SET 24.0</span></div>
+    </main>
+
+    <footer class="actions">
+      <button class="btn btn-primary" type="button">START</button>
+      <button class="btn btn-secondary" type="button">SET</button>
+    </footer>
+  </div>
+</body>
+</html>

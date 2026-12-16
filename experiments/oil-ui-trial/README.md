@@ -9,6 +9,8 @@
 - 试运行 brief：[brief.md](brief.md)
 - 方法输出：[oil-ui-direction-card.md](oil-ui-direction-card.md)
 - 对比结论：[comparison.md](comparison.md)
+- 视觉 A/B：[visual-ab.md](visual-ab.md)
+- 方向稿：`design/lvgl-mcu-kit/oil-direction.html`
 
 ## 结论摘要
 
