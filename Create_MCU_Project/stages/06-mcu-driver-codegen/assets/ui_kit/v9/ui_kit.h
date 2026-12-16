@@ -1,0 +1,16 @@
+﻿/**
+ * @file    ui_kit.h
+ * @brief   LVGL v9 UI Kit 入口
+ * @details 只包含 v9 版本；不要与 v8 目录混用。
+ */
+#ifndef UI_KIT_H
+#define UI_KIT_H
+
+#include "ui_theme.h"
+#include "ui_comp_button.h"
+#include "ui_comp_card.h"
+#include "ui_comp_status_bar.h"
+#include "ui_comp_metric.h"
+#include "ui_comp_dialog.h"
+
+#endif /* UI_KIT_H */

@@ -41,10 +41,12 @@ disable-model-invocation: false
 
 - 不需要：默认不使用，不询问 LVGL，不生成 `ui/`。
 - 需要：
-  1. 若已有 `<系统>UI设计文档.md`/`docs/ui/`，直接读取其中的 LVGL 版本、UI 来源、屏幕卡、设计 token、事件/资源/性能契约；**这些信息不重复问**。
-  2. 若 GUI 项目但缺少 UI设计文档：停止并要求先完成 `stages/04-mcu-lvgl-ui-design`；只有用户明确只跑代码生成时才按原来的方式补问 LVGL 版本/UI 来源。
-  3. 所有 UI 文件、屏幕代码、素材、`lv_conf.h` 放 `ui/`；**LVGL 源码不放 `ui/`**，放 `third_party/`。
-  4. 生成规则可参考 GUI Guider 的界面/对象/回调组织方式，但不得直接使用其非免费工具或复制其受限产物。
+  1. 若已有 `<系统>UI设计文档.md`/`docs/ui/`，直接读取其中的 LVGL 版本、UI 来源、屏幕卡、设计 token、事件/资源/性能契约；如果已由用户锁定版本，**这些信息不重复问**。
+  2. **组件库/UI 实现前必须让用户选择 LVGL 8.x 还是 9.x**（如果 UI 设计文档还没锁定）：不允许按“常见版本”默认选择；用户未选就停在这里。选中后只使用 `assets/ui_kit/v8/` 或 `assets/ui_kit/v9/`，两套独立，禁止混用或一份代码里用 `#if` 双版本。
+  3. 若 GUI 项目但缺少 UI设计文档：停止并要求先完成 `stages/04-mcu-lvgl-ui-design`；只有用户明确只跑代码生成时才按原来的方式补问 LVGL 版本/UI 来源。
+  4. 所有 UI 文件、屏幕代码、素材、`lv_conf.h` 放 `ui/`；**LVGL 源码不放 `ui/`**，放 `third_party/`。
+  5. 组件库按用户版本复制到 `ui/ui_kit/`；主题用 `ui_theme_set_mode()` 运行期切换，详见 `references/19-ui-kit.md`。
+  6. 生成规则可参考 GUI Guider 的界面/对象/回调组织方式，但不得直接使用其非免费工具或复制其受限产物。
 
 ### 1.4 再问项目形态与库来源
 
@@ -328,6 +330,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `references/16-third-party.md`：third_party 版本/来源/License、不得修改、patch 规则
 - `references/17-event-bus.md`：事件定义、发布订阅、ISR 投递、队列满策略、固定订阅槽、避免递归
 - `references/18-module-boundaries.md`：模块边界四问、单一职责/高内聚低耦合/接口/隐藏实现/可替换检查
+- `references/19-ui-kit.md`：LVGL 版本选择、v8/v9 组件库、双主题运行期切换、首批 5 个组件
 
 ### assets
 
@@ -343,6 +346,8 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/drv_template.h/.c`：驱动句柄/ops/静态分配模板
 - `assets/mw_static_pool.h/.c`：静态对象池模板
 - `assets/ui_screen_template.h/.c`：UI 屏幕接口模板
+- `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗）
+- `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上，API 独立；不与 v8 混用）
 - `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
 - `assets/check_layers.ps1`/`.cmd`：分层/边界检查脚本
 - `assets/CMakeLists.template.txt`、`assets/CMakePresets.template.json`：CMake 与 Debug/Release presets

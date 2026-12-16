@@ -81,7 +81,7 @@ Create_MCU_Project/
 其余问题**留给对应阶段问**，避免重复：
 
 - 平台 / 面包板还是 PCB → 阶段 ② 问
-- LVGL 版本 / UI 来源 / 显示与输入 UI 约束 → 阶段 ④ 问（仅 GUI）
+- LVGL 主版本（8.x / 9.x，必须由用户选择）/ UI 来源 / 显示与输入 UI 约束 → 阶段 ④ 问（仅 GUI）；未选版本不进入 UI 设计/UI 代码生成
 - 构建方式 / RTOS / HAL → 阶段 ⑥ 问
 
 然后在项目根目录创建 `Docs/project-runbook.md`（模板见 `assets/project-runbook.md`），记录阶段进度。
@@ -142,7 +142,7 @@ Create_MCU_Project/
 
 1. 读 `stages/06-mcu-driver-codegen/SKILL.md`
 2. 把拆解文档 + 搭建文档 + 选型清单 + UI设计文档（GUI 项目）路径交给它
-3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → 空项目/CubeMX → CMake/ARM-MDK；同时确认 C 标准、Keil 工程策略、switch 策略；GUI/LVGL 版本和 UI 来源优先复用 UI 设计文档，不重复问
+3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → 空项目/CubeMX → CMake/ARM-MDK；同时确认 C 标准、Keil 工程策略、switch 策略；GUI/LVGL 主版本（8.x/9.x）和 UI 来源优先复用 UI 设计文档，不重复问；若仍未选择版本，生成前必须让用户选，不能默认
 4. 产出 `app/`、`common/`、`middleware/`、`drivers/`、`bsp/`、`third_party/`、`ui/`、`Core/`、`Drivers/`、`Project/` 与工程配置
 5. 更新 runbook
 

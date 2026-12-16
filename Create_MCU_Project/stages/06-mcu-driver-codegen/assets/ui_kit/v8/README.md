@@ -1,0 +1,62 @@
+﻿# MCU LVGL UI Kit v8
+
+独立 LVGL **8.x** 版本；不要与 `v9/` 混用。生成前必须由用户明确选择 8.x 或 9.x。
+
+## 内容
+
+- `ui_theme`: 深/浅主题、共享 `lv_style_t`、运行期切换
+- `ui_comp_button`: primary / secondary / danger；pressed / disabled / focus
+- `ui_comp_card`: 卡片容器（可选标题）
+- `ui_comp_status_bar`: 状态栏（左/右文本）
+- `ui_comp_metric`: 标题 / 大读数 / 单位 / 状态
+- `ui_comp_dialog`: 遮罩 + 卡片 + 取消/确认
+- `ui_kit.h`: 统一入口
+
+## 使用
+
+1. 将本目录内容复制到 `ui/ui_kit/`。下面的 `font_small/font_body/font_title/font_large` 是项目裁剪后的字体指针示例，需替换为实际字体。
+2. 先初始化 LVGL，再调用 `ui_theme_init()`：
+
+```c
+static const ui_theme_fonts_t fonts = {
+    .p_small = &font_small,
+    .p_body = &font_body,
+    .p_title = &font_title,
+    .p_large = &font_large,
+};
+
+(void)ui_theme_init(UI_THEME_DARK, &fonts);
+```
+
+3. 组件句柄由屏幕/页面静态持有，组件内部不额外 `malloc`：
+
+```c
+static ui_comp_button_t s_start_button;
+
+ui_comp_button_cfg_t cfg = {
+    .p_text = "开始",
+    .variant = UI_COMP_BUTTON_PRIMARY,
+    .height = 44,
+    .cb = on_start_clicked,
+    .p_ctx = NULL,
+};
+(void)ui_comp_button_init(&s_start_button, p_parent, &cfg);
+```
+
+4. 运行期切换主题：
+
+```c
+(void)ui_theme_set_mode(UI_THEME_LIGHT);
+```
+
+`ui_theme_set_mode()` 更新共享样式并通知 LVGL 重新应用；不要销毁/重建屏幕。
+
+## 约束
+
+- `ui_theme_init()` 必须在创建组件前调用。
+- 只使用本目录的 v8 实现；不要在同一个 `ui/` 里混合 v9 头文件。
+- 组件只依赖 LVGL 和 `err.h`；不访问 BSP/GPIO/DMA/传感器，不写业务规则。
+- 颜色通过 `ui_theme` 获取；组件内不要写死颜色，也不要按深/浅主题分支。
+- 字体由项目按实际中文/字符集裁剪后传入；本 kit 不生成字库。
+- 本 kit 不包含图片/图标资源；图标/位图按项目资源预算接入。
+- 状态栏当前只带左/右文本；需要图标时按项目素材添加，不要手写复杂图形。

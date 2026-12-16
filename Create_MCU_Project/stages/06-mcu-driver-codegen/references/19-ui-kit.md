@@ -1,0 +1,72 @@
+# UI 组件库与版本选择
+
+> 用于 GUI 项目代码生成阶段。组件库代码在 `assets/ui_kit/v8/` 和 `assets/ui_kit/v9/`，两套独立，禁止混用。
+
+## 1. 生成前必须让用户选择 LVGL 主版本
+
+- 先生成 UI 代码/组件前，**明确问用户**：使用 LVGL 8.x 还是 9.x。
+- 如果 UI 设计文档已经锁定具体版本，直接沿用，不重复问；但不能根据“常见版本”替用户默认。
+- 用户未选择版本时，不要生成 `ui/` 代码；停在版本选择。
+- 8.x 用 `assets/ui_kit/v8/`；9.x 用 `assets/ui_kit/v9/`。
+- 两份代码不是同一份代码里的 `#if` 分支，也不要互相 include；用户选哪套就只复制哪套。
+- 组件库只是 UI 实现模板，仍以 UI 设计文档的屏幕规格、token、事件契约和资源预算为准。
+
+## 2. 复制与接入
+
+- 把选中版本的 `ui_theme.*`、`ui_comp_*`、`ui_kit.h` 复制到 `ui/ui_kit/`。
+- 在 `ui/ui_init.c` 中、创建屏幕之前初始化主题：
+
+```c
+static const ui_theme_fonts_t fonts = {
+    .p_small = &font_small,
+    .p_body = &font_body,
+    .p_title = &font_title,
+    .p_large = &font_large,
+};
+
+(void)ui_theme_init(UI_THEME_DARK, &fonts);
+```
+
+- `ui_theme_init()` 必须在 `lv_init()` 之后、创建组件之前调用。
+- 字体由项目裁剪并提供；不要使用完整的思源/中文字库作为默认。
+- 组件句柄由屏幕/页面静态持有；组件内部不额外 `malloc`。
+- 组件库只依赖 LVGL 和 `common/err.h`，不访问 app/BSP/GPIO/DMA。
+
+## 3. 主题与运行期切换
+
+- 组件库默认支持深色/浅色，颜色来自 `ui_theme` 的语义 token。
+- 运行期切换：
+
+```c
+(void)ui_theme_set_mode(UI_THEME_LIGHT);
+```
+
+- 切换后共享 `lv_style_t` 会更新并通知 LVGL；不要销毁/重建屏幕。
+- 组件里不要写 `if (theme == dark)`，也不要写死颜色。
+- 深/浅主题都必须检查文本对比度、焦点、禁用、告警和图表状态。
+- 如果 UI 设计约定只要单主题，仍保留主题接口，不能把颜色散落到组件里。
+
+## 4. 第一批组件
+
+- `ui_comp_button`：primary / secondary / danger；pressed / disabled / focus。
+- `ui_comp_card`：容器，可选标题。
+- `ui_comp_status_bar`：左右文本状态栏。
+- `ui_comp_metric`：标题、大读数、单位、状态；支持 normal/warning/danger 状态色。
+- `ui_comp_dialog`：遮罩、卡片、取消/确认、动作回调。
+- 图标/位图不内置于 kit；按项目资源和 Flash 预算接入。
+
+## 5. 约束
+
+- 只选一版：v8 或 v9；不要混用两套头文件。
+- 组件不写业务逻辑；事件通过回调交给 app/UI 事件层。
+- 组件不直接读传感器/GPIO/DMA/寄存器。
+- 不在组件中创建线程/定时器；统一由 UI 任务/主循环调度。
+- `lv_obj_report_style_change()` 的性能/时序要按目标 MCU 版本验证；主题切换不要放在 ISR。
+- 组件布局只使用本项目 UI 设计的 320×240 目标尺寸；不要为了“通用”放大按钮/字体。
+- 生成后更新构建文件并做至少一次双主题、按钮状态、弹窗回调、焦点/禁用/读数更新的验证。
+
+## 6. 参考
+
+- `references/13-gui.md`：GUI 边界、线程、flush、资源。
+- `04-mcu-lvgl-ui-design`：屏幕卡、token、状态和事件契约。
+- `assets/ui_kit/v8/README.md`、`assets/ui_kit/v9/README.md`：各版本用法。
