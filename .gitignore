@@ -28,3 +28,6 @@ desktop.ini
 # Local env
 .env
 .env.*
+
+# Local DSH rollback/backup (contains profile/session data and credentials)
+.rollback/
