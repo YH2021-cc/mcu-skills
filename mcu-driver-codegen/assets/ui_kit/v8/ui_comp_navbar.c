@@ -86,6 +86,7 @@ err_t ui_comp_navbar_init(ui_comp_navbar_t *p_navbar, lv_obj_t *p_parent,
 
     if (p_cfg->p_action_text != NULL) {
         button_cfg.p_text = p_cfg->p_action_text;
+        button_cfg.width = 0;
         button_cfg.cb = ui_comp_navbar_action_cb;
         button_cfg.p_ctx = p_navbar;
         if (ui_comp_button_init(&p_navbar->action, p_navbar->p_root, &button_cfg) != ERR_OK) {
