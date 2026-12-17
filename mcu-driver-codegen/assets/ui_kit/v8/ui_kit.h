@@ -58,5 +58,11 @@
 #include "ui_comp_descriptions.h"
 #include "ui_comp_timeline.h"
 #include "ui_comp_calendar.h"
+#include "ui_comp_steps.h"
+#include "ui_comp_backtop.h"
+#include "ui_comp_anchor.h"
+#include "ui_comp_breadcrumb.h"
+#include "ui_comp_pagination.h"
+#include "ui_comp_watermark.h"
 
 #endif /* UI_KIT_H */
