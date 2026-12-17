@@ -63,15 +63,22 @@
 6. 不用组件名当业务文案；文案、数据、事件由项目技能/应用层提供。
 7. 方向、主题、组件样式只能在 token 层变化，不在组件里写死颜色或 `if (theme)` 分支。
 
-## 4. 尚未覆盖的 LVGL 控件
+## 4. Element Plus 映射扩展
+
+除上表的 30 个通用组件外，还按 Element Plus 2.14.9 组件总览补充了 53 个 LVGL 可实现的映射组件（v8/v9 各一套；其中 6 个为复用组件的别名）。
+
+- 完整覆盖矩阵、复用关系和“不支持”项：`element-plus-lvgl-mapping.md`
+- 新增范围覆盖基础、表单、数据、导航、反馈和其他类；upload、image、table-v2、tree-v2、virtualized-select 等依赖文件系统、图片解码或虚拟化的组件不实现。
+- 这些是 Element Plus 组件清单到 LVGL 的映射，不是要求每个页面把 83 个组件全部放进去；页面仍按需求和输入能力选择最小集合。
+- 新组件保留 `init` / `destroy` / 核心 setter/getter/callback；不保证复刻 Element Plus 的全部交互细节。
+
+## 5. 尚未覆盖的原生 LVGL 控件
 
 以下不是“必须添加”，只在项目需求明确出现时评估：
 
 - `tabview` / `tileview`：多标签/多页容器
 - `window`：标题栏容器
-- `calendar`：日期选择
-- `colorwheel`：颜色选择
-- `menu`：菜单容器
+- `colorwheel`：颜色选择（当前 ColorPicker 使用 RGB 滑块，不依赖 `lv_colorwheel`）
 - `msgbox`：与 `dialog` 功能重叠，优先使用现有 `ui_comp_dialog`
 
 增加前先确认：目标 MCU 的 RAM/Flash、输入方式、实际页面需求，以及是否需要同时维护 v8/v9 两套实现。

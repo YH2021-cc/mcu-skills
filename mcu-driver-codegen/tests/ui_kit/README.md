@@ -4,13 +4,14 @@
 
 ## 覆盖
 
-`host_v8.c` / `host_v9.c` 各创建一个 320×240 host 显示，初始化全部 30 个组件并测试基础 setter/getter：
+`host_v8.c` / `host_v9.c` 各创建一个 320×240 host 显示，初始化全部 83 个组件（原有 30 个 + Element Plus 映射组件 53 个）并测试基础 setter/getter：
 
 - 基础：button、card、status_bar、metric、dialog、navbar
 - 控件：switch、slider、progress、checkbox、arc、spinner、led、roller、spinbox
 - 文本/选择：textarea、dropdown、list、table、chart、keyboard
 - 状态/反馈：toast、loading、empty、error、badge、banner、tooltip
 - 表单：segmented、stepper
+- Element Plus 映射组件：基础/表单/数据/导航/反馈/其他；由 `host_ep_extra.inc` 统一初始化并销毁
 - 运行期深/浅主题切换
 
 这是 smoke test：验证所有组件能编译、初始化、基本操作和主题切换；不替代目标板验证或完整交互测试。
@@ -20,7 +21,7 @@
 先准备与项目主版本一致的 LVGL 源码和 host `lv_conf.h`：
 
 - v8：LVGL 8.3.11
-- v9：LVGL 9.6.0
+- v9：LVGL 9.6.0（v9 UI kit 使用 9.6 API，9.2 不兼容）
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run_host_test.ps1 `

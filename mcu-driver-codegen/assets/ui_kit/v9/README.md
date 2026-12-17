@@ -37,6 +37,13 @@
 - `ui_comp_stepper`: 数值步进（-/值/+，含边界禁用）
 - `ui_kit.h`: 统一入口
 
+## Element Plus 映射扩展
+
+在原有 30 个组件基础上，按 Element Plus 2.14.9 组件总览补充了 53 个 LVGL 可实现的映射组件（其中 6 个是复用组件的别名）。完整覆盖矩阵和“不支持”项见 [element-plus-lvgl-mapping.md](../../../../mcu-lvgl-ui-design/assets/element-plus-lvgl-mapping.md)。
+
+- 新增组件仍只使用 LVGL 原生对象/样式/事件，不依赖 HTML/CSS、文件系统或图片解码。
+- Upload、Image、TableV2、TreeV2、Virtualized Select 等依赖文件系统、图片资源或虚拟化的组件不在通用 kit 中实现。
+- v8 与 v9 的 Element Plus 映射组件同名、各自独立实现；使用前仍必须先锁定 LVGL 主版本。
 ## 使用
 
 1. 将本目录内容复制到 `ui/ui_kit/`。下面的 `font_small/font_body/font_title/font_large` 是项目裁剪后的字体指针示例，需替换为实际字体。

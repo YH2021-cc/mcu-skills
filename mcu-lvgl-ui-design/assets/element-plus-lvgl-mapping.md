@@ -7,6 +7,8 @@
 > - 组件清单：https://element-plus.org/zh-CN/component/overview
 > - LVGL 代码：`mcu-driver-codegen/assets/ui_kit/v8`、`v9`
 > - 现有设计目录：`mcu-lvgl-ui-design/assets/component-catalog-v8-v9.md`
+>
+> **实现状态**：除“主题/配置”和“不支持”项外，表中的 53 个新增映射组件已全部落到 v8/v9；host smoke test 现在覆盖 83 个组件（30 原有 + 53 新增），v8 与 v9（LVGL 9.6.0）均通过。
 
 ## 状态说明
 

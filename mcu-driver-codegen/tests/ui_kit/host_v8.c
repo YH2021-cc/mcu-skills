@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "lvgl.h"
 #include "ui_kit.h"
+#include "host_ep_extra.inc"
 
 #define HOR_RES 320
 #define VER_RES 240
@@ -261,9 +262,12 @@ int main(void)
         printf("FAIL state checks\n");
         return 3;
     }
+    if (host_ep_extra_test(p_root) != 0) {
+        return 4;
+    }
     CHECK(ui_theme_set_mode(UI_THEME_LIGHT));
     CHECK(ui_theme_set_mode(UI_THEME_DARK));
 
-    printf("v8 ui_kit smoke: PASS (%d components)\n", 30);
+    printf("v8 ui_kit smoke: PASS (%d components)\n", 83);
     return 0;
 }
