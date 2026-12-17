@@ -1,4 +1,4 @@
-﻿---
+---
 name: mcu-lvgl-ui-design
 description: 为 MCU 项目做 LVGL 界面设计：在需求、硬件选型、功能拆解之后，确认显示/输入/内存/LVGL 版本约束，输出信息架构、视觉系统、屏幕规格、数据/事件契约、资源与性能预算，并交接给硬件搭建和代码生成。只做 UI 设计与交接，不替代代码生成；无 GUI 时跳过。
 allowed-tools: 
@@ -172,21 +172,26 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 
 ```text
 ui/
-├── ui_init.c/h
-├── ui_router.c/h
-├── ui_theme.c/h
-├── ui_components/
-├── ui_screens/
-├── ui_assets/
+├── generated/
+│   ├── ui_init.c/h
+│   ├── ui_manifest.json
+│   ├── ui_events.c/h
+│   ├── ui_widgets.c/h
+│   ├── ui_screens/
+│   ├── ui_assets/
+│   └── ...
+├── custom/
+├── ui_kit/
 └── lv_conf.h
 ```
 
+- 采用 GUI Guider 风格：代码生成阶段把生成物放 `ui/generated/`，手写逻辑放 `ui/custom/`；生成区不手改，custom 区不被覆盖。
 - 屏幕生命周期：按需创建/销毁，避免启动时把所有屏幕都创建；25 屏 demo 是压力测试，不是默认要求。
 - 数据绑定：app 提供 UI model/快照；UI 只渲染和发事件；数据刷新要限频。
 - 并发：LVGL 只在单一 UI 任务/主循环访问；其它任务通过队列/消息；ISR 不操作 LVGL。
 - UI 不直接访问传感器、GPIO、DMA、寄存器或 BSP 硬件接口；只调用 app 公开接口/消息。
 - 不把业务规则/协议/存储逻辑写进 UI。
-- `lv_conf.h` 放 `ui/`；LVGL 源码放 `third_party/lvgl/`，不要放 `ui/`。
+- `lv_conf.h` 放 `ui/`；LVGL 源码放 `middleware/lvgl/`，不要放 `ui/`。
 
 `lvgl-version-matrix.md` 要标明 8.x/9.x 的显示、缓冲、样式、控件等差异；不要直接复用另一版本的 API 片段。
 

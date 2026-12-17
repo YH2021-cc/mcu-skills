@@ -14,7 +14,7 @@
 ## 2. 复制与接入
 
 - 把选中版本的 `ui_theme.*`、`ui_comp_*`、`ui_kit.h` 复制到 `ui/ui_kit/`。
-- 在 `ui/ui_init.c` 中、创建屏幕之前初始化主题：
+- 在 `ui/generated/ui_init.c` 中、创建屏幕之前初始化主题：
 
 ```c
 static const ui_theme_fonts_t fonts = {
@@ -138,13 +138,21 @@ static const ui_theme_fonts_t fonts = {
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。
-- 构建集成：复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 把 `ui/ui_kit` 分组和 include 路径加入。不要只复制源文件不加入构建。
+- 构建集成：复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c`、`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c` 和 `middleware/lvgl/src/**/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 建立对应分组和 include 路径。不要只复制源文件不加入构建。
 - 组件不写业务逻辑；事件通过回调交给 app/UI 事件层。
 - 组件不直接读传感器/GPIO/DMA/寄存器。
 - 不在组件中创建线程/定时器；统一由 UI 任务/主循环调度。
 - `lv_obj_report_style_change()` 的性能/时序要按目标 MCU 版本验证；主题切换不要放在 ISR。
-- 组件布局只使用本项目 UI 设计的 320×240 目标尺寸；不要为了“通用”放大按钮/字体。
+- 组件布局按项目 UI 设计的实际目标屏幕尺寸验证；不要为了“通用”放大按钮/字体，也不要默认只有 320×240。
 - 生成后更新构建文件并做至少一次双主题、按钮状态、弹窗回调、焦点/禁用/读数更新的验证。
+
+### 4.7 Element Plus 映射扩展
+
+- 在原有 30 个组件上，按 Element Plus 2.14.9 组件总览补充了 53 个 LVGL 可实现的映射组件；完整覆盖矩阵见 `mcu-lvgl-ui-design/assets/element-plus-lvgl-mapping.md`。
+- 现有组件能复用时直接复用，例如 Input 用 `ui_comp_textarea`、Select 用 `ui_comp_dropdown`、Alert 用 `ui_comp_banner`、Message 用 `ui_comp_toast`。
+- v8/v9 两套独立实现；新增组件只使用 LVGL 原生对象、样式和事件。
+- Upload、Image、TableV2、TreeV2、Virtualized Select 依赖文件系统、图片资源和虚拟化，不在通用 kit 中实现；应用层按 BSP/资源模型自行扩展。
+- 新组件不保证完整复刻 Element Plus 的全部交互，但保留核心 API（init/destroy/setter/getter/callback）。
 
 ## 6. 参考
 

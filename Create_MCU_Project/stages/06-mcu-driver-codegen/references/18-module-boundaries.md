@@ -51,11 +51,11 @@
 
 - **app**：产品“做什么”；不碰 HAL/寄存器/引脚/总线实例；不直接解析芯片时序。
 - **common**：纯类型/纯函数/错误码；不依赖任何项目层。
-- **middleware**：硬件无关的通用能力和适配；不依赖 app/drivers/bsp。
+- **middleware**：硬件无关的通用能力、适配和 `middleware/lvgl/` 的 LVGL 源码；不依赖 app/drivers/bsp。
 - **drivers**：板外芯片协议/时序；只通过 BSP 资源 ID 访问硬件；不含引脚。
 - **bsp**：MCU 片上/板级资源；不写设备协议/业务状态机。
-- **ui**：界面/素材/配置；只调 app 公开接口/事件，不读硬件。
-- **third_party**：上游源码；不修改；适配放 middleware。
+- **ui**：`generated/` 生成区 + `custom/` 手写区 + `ui_kit/`；只调 app 公开接口/事件，不读硬件。
+- **third_party**：其他上游源码；不修改；适配放 middleware；LVGL 例外放 `middleware/lvgl/`。
 
 ## 5. 常见越界/坏味道
 
@@ -95,5 +95,5 @@
 - [ ] 依赖方向正确；没有跨层访问内部实现
 - [ ] 模块可替换/可做 host 测试
 - [ ] 改动内部实现不需要大量改上层
-- [ ] 层边界与 `common`/`third_party` 规则一致
+- [ ] 层边界与 `common`/`third_party` 规则一致；LVGL 在 `middleware/lvgl/`；UI 为 generated/custom 结构
 - [ ] 变更影响/所有权/并发/错误码已写清

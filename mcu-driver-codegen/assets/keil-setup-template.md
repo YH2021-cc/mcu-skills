@@ -29,11 +29,13 @@
 - `Drivers`：`Drivers/`（厂商库）
 - `common`：`common/*.c`
 - `app`：`app/*.c`
-- `middleware`：`middleware/*.c`
+- `middleware`：`middleware/*.c`（含 `middleware/lvgl/src/**/*.c` 的 LVGL 源码）
 - `drivers`：`drivers/**/*.c`
 - `bsp`：`bsp/**/*.c`
-- `third_party`：按已选 RTOS/LVGL 等加入
-- `ui`：`ui/*.c`（需要 GUI 时）
+- `third_party`：按已选 RTOS/LwIP 等加入（LVGL 不在此）
+- `ui/generated`：`ui/generated/*.c`（`ui_init`、`ui_events`、`ui_widgets`）
+- `ui/generated/ui_screens`：`ui/generated/ui_screens/*.c`（一屏一文件）
+- `ui/custom`：`ui/custom/*.c`（用户手写，生成器不覆盖）
 - `ui/ui_kit`：复制所选 v8/v9 的 `ui_theme.*`、`ui_comp_*.c`、`ui_kit.h` 到 `ui/ui_kit/` 后，必须把该目录的 `.c` 文件加入工程
 
 ## 4. Include 路径
@@ -45,16 +47,21 @@
 - `drivers`（以及各设备子目录）
 - `bsp`
 - `bsp/board`
-- `third_party`（按需要）
-- `ui`（需要 GUI 时）
+- `third_party`（RTOS/LwIP/FatFs 等，按需要）
+- `ui`（需要 GUI 时；这里有唯一一份 `lv_conf.h`）
+- `ui/generated`
+- `ui/generated/ui_screens`
+- `ui/custom`
 - `ui/ui_kit`（使用组件库时）
+- `middleware/lvgl`、`middleware/lvgl/src`、`middleware/lvgl/include`（LVGL 源码在此；按版本确认公开 include 目录）
 - `Drivers/...` 厂商库 include
-- LVGL/FreeRTOS 等 include（按需要）
+- FreeRTOS 等 include（按需要）
 
 ## 5. 宏定义
 
 - 调试/发布宏：`DEBUG=1` / `RELEASE=1, NDEBUG`
 - 厂商库/芯片宏：如 `USE_HAL_DRIVER`、`STM32F103xB`（按实际）
+- GUI 配置：使用 `ui/lv_conf.h` 时加 `LV_CONF_INCLUDE_SIMPLE`（并通过 include path 指向 `ui`）
 - 堆栈/RTOS 配置宏：按实际
 
 ## 6. DEBUG / RELEASE target

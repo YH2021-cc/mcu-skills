@@ -63,7 +63,8 @@
 - [ ] 单 UI 任务/主循环访问 LVGL；ISR 不操作 LVGL
 - [ ] 数据更新通过 model/队列/通知；有频率限制
 - [ ] 屏幕按需创建/销毁；生命周期明确
-- [ ] `lv_conf.h` 在 `ui/`；LVGL 源码在 `third_party/`
+- [ ] `lv_conf.h` 在 `ui/`；LVGL 源码在 `middleware/lvgl/`
+- [ ] 代码生成符合 `ui/generated/` + `ui/custom/` 结构；生成区不手改
 - [ ] 字库/图片/动画/图表资源来源/License 记录
 
 ## 6. 资源与性能

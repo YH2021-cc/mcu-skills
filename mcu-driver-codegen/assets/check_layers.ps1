@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Root = "."
 )
 
@@ -69,7 +69,7 @@ Test-LayerPatterns -Name "middleware" -Patterns @(
     '#\s*include\s*[<"].*(?:HAL_|stm32f[0-9]|stm32h[0-9]|gd32|nrf)'
 ) -Message "middleware 不得依赖 bsp/drivers/app/ui 或厂商头文件"
 
-# 4. ui: no hardware/register access; LVGL source belongs in third_party.
+# 4. ui: no hardware/register access; LVGL source belongs in middleware/lvgl.
 Test-LayerPatterns -Name "ui" -Patterns @(
     "\bHAL_",
     "\bGPIO_PIN_",

@@ -20,11 +20,11 @@
 | `Core` |  |  |  | 启动/系统 |
 | `common` |  |  |  | 错误码等 |
 | `app` |  |  |  | 业务 |
-| `middleware` |  |  |  | 通用能力 |
+| `middleware` |  |  |  | 通用能力/适配；含 `middleware/lvgl` 上游源码 |
 | `drivers` |  |  |  | 板外芯片 |
 | `bsp` |  |  |  | 板级资源 |
-| `third_party` |  |  |  | RTOS/LVGL 等 |
-| `ui` |  |  |  | 界面/素材 |
+| `third_party` |  |  |  | RTOS/LwIP/FatFs 等（LVGL 除外） |
+| `ui` |  |  |  | generated/custom/ui_kit 与素材 |
 | 厂商库 |  |  |  | HAL/CMSIS |
 | **总计** |  |  |  | 对比 MCU Flash |
 

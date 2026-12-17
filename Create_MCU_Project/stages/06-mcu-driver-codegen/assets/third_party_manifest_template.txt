@@ -2,6 +2,7 @@
 # 格式：<sha256> <相对 third_party/ 的路径，使用正斜杠>
 # 生成：在确认版本/来源/License 后，对上游文件计算 SHA-256；升级后重新生成并评审差异。
 # 注意：本文件用于发现本地改动，不替代 License/安全审计。
+# LVGL 不在本清单范围；LVGL 源码在 middleware/lvgl/，单独记录版本/来源/License。
 #
 # 示例：
 # 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  FreeRTOS/Source/tasks.c

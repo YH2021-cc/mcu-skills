@@ -8,8 +8,10 @@
 `third_party/` 放：
 
 - FreeRTOS、Zephyr、RT-Thread 等 RTOS 源码
-- LVGL、LwIP、FatFs、TinyUSB、mbedTLS 等上游库
+- LwIP、FatFs、TinyUSB、mbedTLS 等上游库
 - 其他有独立版本/License 的外部源码
+
+**LVGL 是例外**：LVGL 源码统一放 `middleware/lvgl/`，不放在 `third_party/`；下面的版本、License、不修改、构建和校验规则同样适用。
 
 不放：
 
@@ -29,7 +31,7 @@
 | License | MIT/BSD/Apache/GPL 等；保留完整 LICENSE 文件 |
 | 获取日期 | YYYY-MM-DD |
 | 是否修改 | 否 / 有 patch（写明 patch 文件） |
-| 放置路径 | `third_party/<name>/` |
+| 放置路径 | `third_party/<name>/`；LVGL 例外，放 `middleware/lvgl/` |
 | 配置/适配 | `middleware/<name>/` 或 `middleware/rtos/` |
 
 - 版本以官方发布页/本地安装为准，不编造版本号、不伪造下载。
@@ -45,7 +47,7 @@
   2. 保留原始包/commit 记录；
   3. patch 放 `third_party/patches/<name>/<version>/<patch-name>.patch`，或在独立 fork 目录维护；
   4. 升级时重新应用 patch，并把 patch 应用到哪个版本写清。
-- 不要在本项目里复制一份上游库再“当自己的代码”改；也不要把 `third_party` 文件混进 `middleware`。
+- 不要在本项目里复制一份上游库再“当自己的代码”改；也不要把 `third_party` 文件混进 `middleware`（`middleware/lvgl/` 是 LVGL 的明确例外）。
 
 ## 4. 构建
 
@@ -62,6 +64,7 @@
 - 生成 manifest 的时机：库首次放置/升级后，用户确认后再作为基准。
 - manifest 只是辅助：它指出“源码有没有变”，不能替代 License/安全审计。
 - 没有 manifest 时，检查脚本会警告“无法自动证明未修改”，但不误报失败。
+- LVGL 不在 `third_party/MANIFEST.sha256` 范围内；`middleware/lvgl/` 需单独保留版本/来源/License 和上游未修改的记录。
 
 ## 6. 引入前检查
 

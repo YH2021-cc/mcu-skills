@@ -8,7 +8,7 @@
 - 随芯片/器件变的代码（drivers）
 - 可复用的通用能力（middleware）
 - 产品业务（app）
-- 外部库（third_party）
+- 外部库（LVGL 在 `middleware/lvgl/`；其他在 `third_party/`）
 - 界面（ui）
 - 不含任何依赖的公共基础类型（common）
 
@@ -20,16 +20,16 @@
 | --- | --- | --- | --- |
 | **common** | `common/` | 无依赖的公共基础：`err.h/c`、通用编译期宏、公共纯类型 | HAL/寄存器、业务、外设实现、动态内存、任何上层 include |
 | **app** | `app/` | 任务调度、命令处理、业务流程、控制策略、状态管理、模式切换、联动逻辑 | HAL/CubeMX/寄存器、UART/SPI 实例细节、芯片时序、具体引脚 |
-| **middleware** | `middleware/` | 软定时器、超时管理、CRC、事件总线/发布订阅/消息队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 适配与配置 | 硬件相关寄存器/引脚、业务规则、外部库上游源码 |
+| **middleware** | `middleware/` | 软定时器、超时管理、CRC、事件总线/发布订阅/消息队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 适配与配置；`middleware/lvgl/` 放 LVGL 上游源码（例外） | 硬件相关寄存器/引脚、业务规则、其他外部库上游源码 |
 | **drivers** | `drivers/` | 板外芯片/设备驱动：DHT11、SHT30、W25Q64、OLED、CAN 收发器等 | 具体引脚、HAL/寄存器、业务判断、界面 |
 | **bsp** | `bsp/` | MCU 片上资源与板级资源：GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化、引脚映射、板载 LED/按键/蜂鸣器 | 设备语义、业务逻辑、具体器件协议 |
-| **third_party** | `third_party/` | FreeRTOS、LVGL、LwIP、FatFs、外部协议栈等上游源码 | 被随意修改的本地代码 |
+| **third_party** | `third_party/` | FreeRTOS、LwIP、FatFs、外部协议栈等上游源码（LVGL 除外） | 被随意修改的本地代码 |
 
 补充：
 
 - `Core/`：芯片基础启动文件（`main.c`、中断文件、系统文件）。
 - `Drivers/`：厂商 HAL/CMSIS/标准库源文件（不修改）。
-- `ui/`：界面代码、素材、UI 配置；**不含 LVGL 源码**。
+- `ui/`：`generated/` 生成区、`custom/` 手写区、`ui_kit/` 组件库、`lv_conf.h`；**不含 LVGL 源码**（LVGL 在 `middleware/lvgl/`）。
 - `Project/`：CMake 或 MDK-ARM 构建配置，二选一。
 - `docs/`：可选，放 `coding_standard.md` 等。
 - `tests/`：可选，放 PC 单测/桩。
@@ -45,7 +45,7 @@ app ──→ middleware（纯软件能力）
  └──→ bsp（仅板级 LED/KEY/初始化等板级接口）
 
 ui ──→ app 对外接口 / 事件
-ui ──→ third_party（LVGL）
+ui ──→ middleware/lvgl
 
 middleware ←→ third_party（适配/使用通用能力，不依赖 app/drivers/bsp）
 third_party → 上游自身
@@ -80,7 +80,8 @@ ProjectName/
 │   ├── mw_timer.c/h
 │   ├── mw_crc.c/h
 │   ├── mw_event.c/h
-│   └── rtos/ 或 lvgl/ 适配（按需）
+│   ├── lvgl/             # LVGL 上游源码（不改；版本/License 可查）
+│   └── rtos/ 适配（按需）
 ├── drivers/
 │   ├── dht11/dht11.c/h
 │   ├── sht30/sht30.c/h
@@ -113,12 +114,19 @@ ProjectName/
 │       └── system_stm32f1xx.c
 ├── third_party/
 │   ├── FreeRTOS/
-│   ├── lvgl/
-│   └── ...
+│   ├── LwIP/
+│   └── ...              # LVGL 不在 third_party，在 middleware/lvgl/
 ├── ui/
-│   ├── ui_init.c/h
-│   ├── ui_<screen>.c/h
-│   ├── ui_assets/
+│   ├── generated/       # 生成区：ui_init/manifest/events/widgets/screens/assets
+│   │   ├── ui_init.c/h
+│   │   ├── ui_manifest.json
+│   │   ├── ui_events.c/h
+│   │   ├── ui_widgets.c/h
+│   │   ├── ui_screens/
+│   │   ├── ui_assets/
+│   │   └── ...
+│   ├── custom/          # 手写区：生成器不覆盖
+│   ├── ui_kit/          # v8 或 v9 组件库
 │   └── lv_conf.h
 ├── Project/
 │   ├── CMake/
@@ -139,8 +147,9 @@ ProjectName/
 | 板载 LED、按键、蜂鸣器 | BSP | 板子固有 |
 | DHT11、SHT30、W25Q64、OLED、外部通信模块 | drivers | 板外芯片/设备 |
 | 环形缓冲、CRC、软定时器、事件总线、日志 | middleware | 与硬件无关 |
-| FreeRTOS、LVGL、LwIP、FatFs | third_party | 上游源码；适配放 middleware |
-| 界面屏幕、UI 组件、UI 资源、`lv_conf.h` | ui | 不含 LVGL 源码 |
+| FreeRTOS、LwIP、FatFs | third_party | 其他外部库上游源码；适配放 middleware |
+| LVGL | middleware/lvgl | 上游源码（不改）；适配/port 放 middleware/bsp |
+| 界面屏幕、UI 组件、UI 资源、`lv_conf.h` | ui | 采用 generated/ + custom/；不含 LVGL 源码 |
 
 **换板只改 BSP 与板级配置；换传感器只改 drivers 与对应 app 服务；换 UI 设计主要改 ui。**
 
@@ -186,7 +195,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - [ ] `bsp/` 不出现设备协议/业务状态机；只做板级资源
 - [ ] `middleware/` 不依赖 app/drivers/bsp；无硬件寄存器
 - [ ] `common/` 不依赖任何上层/硬件层，无 HAL/寄存器
-- [ ] `third_party/` 未被修改；版本/License 可查
-- [ ] `ui/` 不含 LVGL 源码；UI 不直接读硬件
+- [ ] `third_party/` 与 `middleware/lvgl/` 未被修改；版本/License 可查
+- [ ] `ui/` 为 `generated/` + `custom/` 结构，不含 LVGL 源码；UI 不直接读硬件
 - [ ] `Project/` 只有 CMake 或 MDK 一种
 - [ ] 同一类外设只有一套 BSP 文件，按 ID 管理多个实例

@@ -14,7 +14,7 @@
 ## 2. 复制与接入
 
 - 把选中版本的 `ui_theme.*`、`ui_comp_*`、`ui_kit.h` 复制到 `ui/ui_kit/`。
-- 在 `ui/ui_init.c` 中、创建屏幕之前初始化主题：
+- 在 `ui/generated/ui_init.c` 中、创建屏幕之前初始化主题：
 
 ```c
 static const ui_theme_fonts_t fonts = {
@@ -138,7 +138,7 @@ static const ui_theme_fonts_t fonts = {
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。
-- 构建集成：复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 把 `ui/ui_kit` 分组和 include 路径加入。不要只复制源文件不加入构建。
+- 构建集成：复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c`、`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c` 和 `middleware/lvgl/src/**/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 建立对应分组和 include 路径。不要只复制源文件不加入构建。
 - 组件不写业务逻辑；事件通过回调交给 app/UI 事件层。
 - 组件不直接读传感器/GPIO/DMA/寄存器。
 - 不在组件中创建线程/定时器；统一由 UI 任务/主循环调度。

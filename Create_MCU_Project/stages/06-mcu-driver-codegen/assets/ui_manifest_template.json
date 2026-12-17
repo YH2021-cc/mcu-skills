@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "generated_by": "mcu-driver-codegen",
+  "lvgl_version": "<8.x | 9.x>",
+  "screens": [
+    {
+      "id": "<screen_id>",
+      "file": "ui_screen_<screen_id>",
+      "initial": true,
+      "objects": ["<object_id>"],
+      "events": ["<event_id>"],
+      "assets": ["<asset_id>"]
+    }
+  ],
+  "assets": [
+    {
+      "id": "<asset_id>",
+      "type": "font | image | data",
+      "source": "<source_path>",
+      "license": "<license>"
+    }
+  ]
+}

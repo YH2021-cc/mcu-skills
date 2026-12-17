@@ -16,7 +16,7 @@ endif()
 
 set(PROJECT_ROOT ${CMAKE_CURRENT_LIST_DIR}/../..)
 
-# 源文件显式列出；third_party/ui/厂商源文件按前置选择追加
+# 源文件显式列出；外部库/UI/厂商源文件按前置选择追加
 set(APP_SRC
     ${PROJECT_ROOT}/Core/Src/main.c
     ${PROJECT_ROOT}/Core/Src/stm32f1xx_it.c
@@ -31,16 +31,31 @@ set(APP_SRC
     ${PROJECT_ROOT}/bsp/bsp_clock.c
     ${PROJECT_ROOT}/bsp/bsp_irq.c
     # drivers/*.c
-    # third_party/<rtos>/*.c 或 third_party/lvgl/*.c（按前置选择）
-    # ui/*.c（需要 GUI 时）
-    # ui/ui_kit/*.c（复制所选 v8/v9 组件库后由下方自动加入）
+    # third_party/<rtos>/*.c（按前置选择）
     # Drivers/...（厂商库，按 MCU/库类型）
 )
+
+# UI 生成区 + 手写区：GUI Guider 风格 generated/ + custom/
+if(EXISTS ${PROJECT_ROOT}/ui)
+    file(GLOB UI_GENERATED_SOURCES CONFIGURE_DEPENDS
+         ${PROJECT_ROOT}/ui/generated/*.c
+         ${PROJECT_ROOT}/ui/generated/ui_screens/*.c)
+    file(GLOB UI_CUSTOM_SOURCES CONFIGURE_DEPENDS
+         ${PROJECT_ROOT}/ui/custom/*.c)
+    list(APPEND APP_SRC ${UI_GENERATED_SOURCES} ${UI_CUSTOM_SOURCES})
+endif()
 
 # 选中版本的 ui_kit 复制到 ui/ui_kit/ 后自动加入目标；没有 GUI/kit 时不生效。
 if(EXISTS ${PROJECT_ROOT}/ui/ui_kit)
     file(GLOB UI_KIT_SOURCES CONFIGURE_DEPENDS ${PROJECT_ROOT}/ui/ui_kit/*.c)
     list(APPEND APP_SRC ${UI_KIT_SOURCES})
+endif()
+
+# LVGL 源码统一放在 middleware/lvgl/（不修改上游，不放 ui/）
+if(EXISTS ${PROJECT_ROOT}/middleware/lvgl/src)
+    file(GLOB_RECURSE LVGL_SOURCES CONFIGURE_DEPENDS
+         ${PROJECT_ROOT}/middleware/lvgl/src/*.c)
+    list(APPEND APP_SRC ${LVGL_SOURCES})
 endif()
 
 add_executable(${PROJECT_NAME}.elf ${APP_SRC})
@@ -55,12 +70,22 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${PROJECT_ROOT}/bsp/board
     ${PROJECT_ROOT}/third_party
     ${PROJECT_ROOT}/ui
+    ${PROJECT_ROOT}/ui/generated
+    ${PROJECT_ROOT}/ui/generated/ui_screens
+    ${PROJECT_ROOT}/ui/custom
     ${PROJECT_ROOT}/ui/ui_kit
-    # ${PROJECT_ROOT}/third_party/lvgl
+    ${PROJECT_ROOT}/middleware/lvgl
+    ${PROJECT_ROOT}/middleware/lvgl/src
+    ${PROJECT_ROOT}/middleware/lvgl/include
     # ${PROJECT_ROOT}/third_party/FreeRTOS/Source/include
     # ${PROJECT_ROOT}/Drivers/CMSIS/Include
     # ${PROJECT_ROOT}/Drivers/STM32F1xx_HAL_Driver/Inc
 )
+
+# UI 配置只有一份：ui/lv_conf.h；通过 include path ui 与 LV_CONF_INCLUDE_SIMPLE 提供。
+if(EXISTS ${PROJECT_ROOT}/ui/lv_conf.h)
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE LV_CONF_INCLUDE_SIMPLE)
+endif()
 
 # 按底层库/MCU 填写：HAL 工程示例；标准库工程请替换为对应宏/宏定义
 # target_compile_definitions(${PROJECT_NAME}.elf PRIVATE

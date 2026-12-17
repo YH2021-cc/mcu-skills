@@ -18,20 +18,25 @@
 
 ```text
 ui/
-├── ui_init.c/h
-├── ui_router.c/h
-├── ui_theme.c/h
-├── ui_components/
-├── ui_screens/
-├── ui_assets/
+├── generated/
+│   ├── ui_init.c/h
+│   ├── ui_manifest.json
+│   ├── ui_events.c/h
+│   ├── ui_widgets.c/h
+│   ├── ui_screens/
+│   ├── ui_assets/
+│   └── ...
+├── custom/
+├── ui_kit/
 └── lv_conf.h
 ```
 
-- LVGL 源码在 `third_party/lvgl/`；`ui/` 只放 UI 代码/资源/配置。
+- LVGL 源码在 `middleware/lvgl/`；`ui/` 只放 UI 代码/资源/配置。
+- 代码生成阶段按 `generated/` + `custom/` 生成/落地；设计阶段只给屏幕卡、ID 和事件契约。
 - `ui_init` 负责主题、首屏、输入设备/焦点的 UI 初始化；显示/触摸 BSP 初始化在 BSP 层。
-- `ui_router`/屏幕模块管理页面生命周期；屏幕按需创建，必要时删除。
+- 屏幕模块管理页面生命周期；屏幕按需创建，必要时删除。
 - UI 模块只依赖 app 公开接口/消息和 LVGL；不直接 include BSP/drivers 的内部头。
-- 命名建议：屏幕 `ui_screen_<name>_init/update/deinit`；组件 `ui_comp_<name>_create/...`；事件 `UI_EVT_*`/命令 `UI_CMD_*`。
+- 命名建议：屏幕 `ui_screen_<name>_create/destroy/update`；组件 `ui_comp_<name>_create/...`；事件 `ui_event_<screen>_<widget>_<event>`；命令/事件 ID `UI_EVT_*`/`UI_CMD_*`。
 
 ## 3. UI 数据绑定
 
