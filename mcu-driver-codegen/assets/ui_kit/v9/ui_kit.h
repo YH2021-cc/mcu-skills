@@ -68,5 +68,12 @@
 #include "ui_comp_popover.h"
 #include "ui_comp_popconfirm.h"
 #include "ui_comp_drawer.h"
+#include "ui_comp_color_picker_panel.h"
+#include "ui_comp_color_picker.h"
+#include "ui_comp_date_picker_panel.h"
+#include "ui_comp_date_picker.h"
+#include "ui_comp_time_picker.h"
+#include "ui_comp_time_select.h"
+#include "ui_comp_datetime_picker.h"
 
 #endif /* UI_KIT_H */
