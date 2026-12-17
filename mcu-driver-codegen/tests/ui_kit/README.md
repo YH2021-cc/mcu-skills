@@ -44,7 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run_host_test.ps1 `
 
 ## 板级测试
 
-v8 的交互测试页位于 `board_v8/`（6 页，覆盖 53 个 Element Plus 映射组件和 form_item 辅助组件），接入方式和 320×480 / NT35310 / XPT2046 板级验证记录见该目录 README。板级源码不参与 host 脚本构建。
+v8 的交互测试页位于 `board_v8/`（6 页，覆盖 53 个 Element Plus 映射组件和 form_item 辅助组件）；v9 的交互测试页位于 `board_v9/`（LVGL 9.6，8 页，含屏幕键盘）。接入方式、内存/栈配置和 320×480 / NT35310 / XPT2046 板级验证记录见各目录 README。板级源码不参与 host 脚本构建。
 ## 说明
 
 - host 字体使用 Montserrat；生产字体由项目裁剪。

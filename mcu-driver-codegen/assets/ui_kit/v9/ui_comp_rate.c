@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file    ui_comp_rate.c
  * @brief   LVGL v8 星级评分
  */
@@ -12,7 +12,7 @@ static void ui_comp_rate_refresh(ui_comp_rate_t *p_rate)
     for (i = 0; i < p_rate->max; i++) {
         if (p_rate->p_items[i] != NULL) {
             lv_label_set_text(p_rate->p_items[i],
-                              (i < p_rate->value) ? "\xE2\x98\x85" : "\xE2\x98\x86");
+                              (i < p_rate->value) ? "*" : "-");
         }
     }
 }
@@ -91,7 +91,7 @@ err_t ui_comp_rate_init(ui_comp_rate_t *p_rate, lv_obj_t *p_parent,
         lv_obj_set_clickable(p_rate->p_items[i], true);
         lv_obj_add_event_cb(p_rate->p_items[i], ui_comp_rate_event_cb,
                             LV_EVENT_CLICKED, p_rate);
-        lv_label_set_text(p_rate->p_items[i], "\xE2\x98\x86");
+        lv_label_set_text(p_rate->p_items[i], "-");
     }
     ui_comp_rate_refresh(p_rate);
     return ERR_OK;
