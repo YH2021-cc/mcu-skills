@@ -74,7 +74,7 @@
 - C 标准：C99/C11；Keil/DFP 版本是否足以生成 `.uvprojx`
 - DEBUG/RELEASE 两套；CMakePresets 或 Keil 两套 target
 - vendor 库/启动/链接来源；common/err 来源
-- third_party 与 middleware 核心平台库版本/来源/License；UI generated/custom 规则；事件总线/模块边界规则
+- third_party 与 middleware 核心平台库版本/来源/License；UI generated/custom 规则；`ui_kit/` 仅使用组件（含依赖）；事件总线/模块边界规则
 - CMake/Keil include paths、宏、源文件分组
 - 是否输出 `docs/memory-budget.md` 与 map 检查结果
 

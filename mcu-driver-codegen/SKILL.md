@@ -45,7 +45,7 @@ disable-model-invocation: false
   2. **组件库/UI 实现前必须让用户选择 LVGL 8.x 还是 9.x**（如果 UI 设计文档还没锁定）：不允许按“常见版本”默认选择；用户未选就停在这里。选中后只使用 `assets/ui_kit/v8/` 或 `assets/ui_kit/v9/`，两套独立，禁止混用或一份代码里用 `#if` 双版本。
   3. 若 GUI 项目但缺少 UI设计文档：停止并要求先完成 `stages/04-mcu-lvgl-ui-design`；只有用户明确只跑代码生成时才按原来的方式补问 LVGL 版本/UI 来源。
   4. UI 生成区放 `ui/generated/`、手写区放 `ui/custom/`；`lv_conf.h` 放 `ui/`。**LVGL 源码不放 `ui/`**，统一放 `middleware/lvgl/`。
-  5. 组件库按用户版本复制到 `ui/ui_kit/`；主题用 `ui_theme_set_mode()` 运行期切换，详见 `references/19-ui-kit.md`。
+  5. 组件库按用户版本**只复制实际使用的组件**（含依赖闭包）到 `ui/ui_kit/`，未使用组件不得生成；主题用 `ui_theme_set_mode()` 运行期切换，详见 `references/19-ui-kit.md`。
   6. 采用 GUI Guider 风格的 `generated/` + `custom/` 目录与“屏幕 → 控件 → 回调”组织方式；生成区不手改，custom 区不覆盖。不得直接使用其非免费工具或复制其受限产物。
 
 ### 1.4 再问项目形态与库来源
@@ -147,7 +147,7 @@ ProjectName/
 │   │   ├── ui_assets/
 │   │   └── ...
 │   ├── custom/             # 用户手写区：生成器不覆盖
-│   ├── ui_kit/             # v8 或 v9 组件库
+│   ├── ui_kit/             # 仅使用组件（含依赖）+ 主题 + 裁剪后的 ui_kit.h
 │   └── lv_conf.h
 ├── Project/                # 二选一：CMake 或 MDK-ARM
 │   ├── CMake/CMakeLists.txt + CMakePresets.json
@@ -162,7 +162,7 @@ ProjectName/
 - `drivers/`：板外芯片/设备的读写协议与芯片时序；**不写具体引脚、不写业务判断**。
 - `bsp/`：GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、板级初始化、引脚映射、时钟树、NVIC、片内 Flash、板载 LED/按键/蜂鸣器；**不写设备语义、不写业务**。
 - `third_party/`：其他独立外部库上游源码（TinyUSB、mbedTLS、外部协议栈等；核心平台库放 `middleware/<name>/`），不修改，保留 LICENSE 与版本。
-- `ui/generated/`：UI 生成区（`ui_init`、屏幕、事件、清单、资源），不手改、可重新生成；`ui/custom/` 是手写区，生成器不覆盖；`ui/ui_kit/` 是组件库。
+- `ui/generated/`：UI 生成区（`ui_init`、屏幕、事件、清单、资源），不手改、可重新生成；`ui/custom/` 是手写区，生成器不覆盖；`ui/ui_kit/` 是只含使用组件（含依赖）的裁剪组件库。
 - `ui/`：界面创建与更新、UI 素材/配置；只调 app 公开接口/消息，不直接读传感器/寄存器。
 - `Core/`：启动、系统、中断入口；`main` 只做最小初始化并进入 app。
 - `Drivers/`：厂商库，不修改；`Drivers/` 与 `drivers/` 不是同一个目录。
@@ -238,7 +238,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `middleware/`：自己写的通用能力与第三方适配/配置，并包含 `middleware/lvgl/` 的 LVGL 上游源码；硬件无关。可包含 CRC、环形缓冲、软定时器、事件总线、日志、Shell、参数存储等；`err` 放 `common/`。事件总线规则见 `references/17-event-bus.md`。
 - `third_party/`：其他独立外部库源码（TinyUSB、mbedTLS、外部协议栈等）；LVGL、FreeRTOS、LwIP、FatFs 等核心平台库放 `middleware/<name>/`。两者都**不改上游**；记录版本/来源/License；升级整包替换。规则见 `references/16-third-party.md`。
 - `app/`：只实现产品要做什么；任务编排、命令、业务流程、控制策略、状态管理。不得直接操作 HAL/CubeMX/寄存器。
-- `ui/`：采用 `ui/generated/` + `ui/custom/` 的 GUI Guider 风格结构；生成区不手改，手写区由 custom 保存；`ui_kit/` 和 `lv_conf.h` 在 `ui/`；UI 只调用 app 对外接口/消息，不直接访问传感器、GPIO、DMA。
+- `ui/`：采用 `ui/generated/` + `ui/custom/` 的 GUI Guider 风格结构；生成区不手改，手写区由 custom 保存；`ui/ui_kit/` 只保留实际使用组件（含依赖），未使用组件不得复制/生成；`lv_conf.h` 在 `ui/`；UI 只调用 app 对外接口/消息，不直接访问传感器、GPIO、DMA。
 - `main`：只做最小系统/板级初始化 + app 入口；是否 RTOS 由前置问题决定。
 
 ## 7. C 代码规范（生成时必须遵守）
@@ -317,7 +317,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 生成完成后按以下顺序自检：
 
-1. **分层**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；运行 `assets/check_layers.cmd`（或 `powershell -ExecutionPolicy Bypass -File assets/check_layers.ps1`），并按 `references/18-module-boundaries.md` 检查模块边界。
+1. **分层**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；`ui/ui_kit/` 只含使用组件（含依赖）与裁剪后的 `ui_kit.h`，与 `ui_manifest.json.components` 一致；运行 `assets/check_layers.cmd`（或 `powershell -ExecutionPolicy Bypass -File assets/check_layers.ps1`），并按 `references/18-module-boundaries.md` 检查模块边界。
 2. **资源**：BSP UART/I2C/SPI/DMA/ADC/PWM/TIM/EXTI 多实例 ID 映射完整；没有只支持单个实例的遗留接口。
 3. **错误与防御**：所有 `err_t` 调用都处理；指针/长度/容量检查；无 malloc/递归；无未初始化状态；ISR 安全。
 4. **状态机**：状态图/事件表/转移表齐全；无入口/出口立即切换；switch/default 策略与约定书一致；有默认安全态。
@@ -347,7 +347,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `references/16-third-party.md`：third_party 版本/来源/License、不得修改、patch 规则
 - `references/17-event-bus.md`：事件定义、发布订阅、ISR 投递、队列满策略、固定订阅槽、避免递归
 - `references/18-module-boundaries.md`：模块边界四问、单一职责/高内聚低耦合/接口/隐藏实现/可替换检查
-- `references/19-ui-kit.md`：LVGL 版本选择、v8/v9 组件库、双主题运行期切换、首批 5 个组件
+- `references/19-ui-kit.md`：LVGL 版本选择、v8/v9 组件库、只生成使用组件、双主题运行期切换、首批 5 个组件
 
 ### assets
 
@@ -367,8 +367,8 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/ui_screen_template.h/.c`：生成屏幕接口模板（创建/销毁/更新）
 - `assets/ui_custom_template.h/.c`：`ui/custom/ui_custom.c/h` 手写扩展模板
 - `assets/ui_manifest_template.json`：`ui/generated/ui_manifest.json` 屏幕/对象/事件/资源清单模板
-- `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘、导航栏、Toast、空状态、错误状态、徽标、横幅、提示、分段选择、步进）
-- `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上；API/内部实现按 v9 独立；不与 v8 混用）
+- `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘、导航栏、Toast、空状态、错误状态、徽标、横幅、提示、分段选择、步进；生成时只复制使用组件）
+- `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上；API/内部实现按 v9 独立；不与 v8 混用；生成时只复制使用组件）
 - `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
 - `assets/check_layers.ps1`/`.cmd`：分层/边界检查脚本
 - `assets/CMakeLists.template.txt`、`assets/CMakePresets.template.json`：CMake 与 Debug/Release presets

@@ -30,7 +30,7 @@ Project/
 
 - `Project/CMake/` 不存在。
 - 工程中建 DEBUG/RELEASE 两个 target（或至少两套配置），两套都可构建。
-- 分组：`app`、`common`、`middleware`（含 `middleware/lvgl`、`middleware/freertos`、`middleware/lwip`、`middleware/fatfs` 等核心平台库源）、`drivers`、`bsp`、`third_party`（其他独立外部库）、`ui/generated`、`ui/generated/ui_screens`、`ui/custom`、`ui/ui_kit`、`Drivers`、`Core`、`Application`（启动）。
+- 分组：`app`、`common`、`middleware`（含 `middleware/lvgl`、`middleware/freertos`、`middleware/lwip`、`middleware/fatfs` 等核心平台库源）、`drivers`、`bsp`、`third_party`（其他独立外部库）、`ui/generated`、`ui/generated/ui_screens`、`ui/custom`、`ui/ui_kit`（仅使用组件及依赖）、`Drivers`、`Core`、`Application`（启动）。
 - Include paths 覆盖所有层与 `ui/lv_conf.h` 所在目录。
 - **不能确认 Keil 版本/DFP 时不得伪造 `.uvprojx`**：生成 `Project/MDK-ARM/README.md`，写清分组、文件、include、宏、启动文件、链接脚本、DEBUG/RELEASE target 和下载设置；由用户在 Keil 中建立工程。已有 Keil 工程优先复用。
 - 模板：`assets/keil-setup-template.md`（README 形式）和 `assets/CMakePresets.template.json`。
@@ -134,6 +134,7 @@ endif()
 - [ ] 源文件/启动/库/宏/include 完整
 - [ ] 未把测试桩/PC 代码编进目标
 - [ ] UI 生成区 `ui/generated` 与手写区 `ui/custom` 已分开，构建包含 generated/custom/ui_kit
+- [ ] `ui/ui_kit/` 只含使用组件（含依赖），未使用组件未复制、未加入构建
 - [ ] LVGL 源码在 `middleware/lvgl/`，`lv_conf.h` 在 `ui/`
 - [ ] `third_party` 与 `middleware/` 下核心平台库的版本/来源/License 有记录
 - [ ] map 检查 Flash/RAM 预算

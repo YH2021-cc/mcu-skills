@@ -10,10 +10,18 @@
 - 8.x 用 `assets/ui_kit/v8/`；9.x 用 `assets/ui_kit/v9/`。
 - 两份代码不是同一份代码里的 `#if` 分支，也不要互相 include；用户选哪套就只复制哪套。
 - 组件库只是 UI 实现模板，仍以 UI 设计文档的屏幕规格、token、事件契约和资源预算为准。
+- **组件代码只生成实际使用的组件；未使用组件不得复制、引入或生成。** 选择流程见 `references/13-gui.md` 的 4.1。
 
 ## 2. 复制与接入
 
-- 把选中版本的 `ui_theme.*`、`ui_comp_*`、`ui_kit.h` 复制到 `ui/ui_kit/`。
+- **不要整目录复制** `assets/ui_kit/v8/` 或 `assets/ui_kit/v9/`。
+- 先按 UI 设计/屏幕卡/生成代码收集直接使用的 `ui_comp_<id>`，再递归解析组件头中的 `#include "ui_comp_<dep>.h"`，得到最终集合，写入 `ui_manifest.json.components`。
+- 只把以下文件复制到 `ui/ui_kit/`：
+  - `ui_theme.c/h`
+  - 最终集合中的 `ui_comp_<id>.c/h`
+- `ui/ui_kit/ui_kit.h` 必须按最终集合**重新生成**，只 include `ui_theme.h` 和最终集合的组件头；不得直接复制全量 `ui_kit.h`。
+- 重新生成时，删除 `ui/ui_kit/` 中已不在最终集合里的 `ui_comp_*`；不能保留未使用组件。最终判定：`ui_comp_*` 文件集合 == `ui_manifest.json.components`（另加主题与裁剪入口头）。
+- 生成代码只 include 实际使用的组件头，或 include 裁剪后的 `ui_kit.h`；不要假定未使用组件也存在。
 - 在 `ui/generated/ui_init.c` 中、创建屏幕之前初始化主题：
 
 ```c
@@ -138,7 +146,8 @@ static const ui_theme_fonts_t fonts = {
 ## 5. 约束
 
 - 只选一版：v8 或 v9；不要混用两套头文件。
-- 构建集成：复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c`、`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c` 和 `middleware/lvgl/src/**/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 建立对应分组和 include 路径。不要只复制源文件不加入构建。
+- 构建集成：只把最终子集复制到 `ui/ui_kit/` 后，CMake 模板会自动收集 `ui/ui_kit/*.c`、`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c` 和 `middleware/lvgl/src/**/*.c` 并加入 include；Keil 工程必须按 `keil-setup-template.md` 建立对应分组和 include 路径。**未使用组件不得进入构建清单**。不要只复制源文件不加入构建。
+- 生成后必须核对：`ui/ui_kit/` 没有未使用的 `ui_comp_*`；`ui_kit.h` 没有未使用的 include；`ui_manifest.json.components` 与实际文件一致。
 - 组件不写业务逻辑；事件通过回调交给 app/UI 事件层。
 - 组件不直接读传感器/GPIO/DMA/寄存器。
 - 不在组件中创建线程/定时器；统一由 UI 任务/主循环调度。

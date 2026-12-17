@@ -36,7 +36,7 @@
 - `ui/generated`：`ui/generated/*.c`（`ui_init`、`ui_events`、`ui_widgets`）
 - `ui/generated/ui_screens`：`ui/generated/ui_screens/*.c`（一屏一文件）
 - `ui/custom`：`ui/custom/*.c`（用户手写，生成器不覆盖）
-- `ui/ui_kit`：复制所选 v8/v9 的 `ui_theme.*`、`ui_comp_*.c`、`ui_kit.h` 到 `ui/ui_kit/` 后，必须把该目录的 `.c` 文件加入工程
+- `ui/ui_kit`：只复制实际使用组件（含依赖）的 `ui_comp_*.c/h`、`ui_theme.*`，并生成裁剪后的 `ui_kit.h`；把该目录的 `.c` 加入工程。**未使用组件必须从 `ui/ui_kit/` 删除，不要加入工程**。
 
 ## 4. Include 路径
 

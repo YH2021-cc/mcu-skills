@@ -2,6 +2,7 @@
  * @file    ui_kit.h
  * @brief   LVGL v8 UI Kit 入口
  * @details 只包含 v8 版本；不要与 v9 目录混用。
+ * @note 这是全量入口；代码生成必须按使用组件裁剪，未使用组件不得复制或 include。
  */
 #ifndef UI_KIT_H
 #define UI_KIT_H

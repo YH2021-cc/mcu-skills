@@ -46,7 +46,7 @@ if(EXISTS ${PROJECT_ROOT}/ui)
     list(APPEND APP_SRC ${UI_GENERATED_SOURCES} ${UI_CUSTOM_SOURCES})
 endif()
 
-# 选中版本的 ui_kit 复制到 ui/ui_kit/ 后自动加入目标；没有 GUI/kit 时不生效。
+# 只把实际使用的组件（含依赖）复制到 ui/ui_kit/；下面的 glob 只会编入存在的文件，未使用组件不得存在。
 if(EXISTS ${PROJECT_ROOT}/ui/ui_kit)
     file(GLOB UI_KIT_SOURCES CONFIGURE_DEPENDS ${PROJECT_ROOT}/ui/ui_kit/*.c)
     list(APPEND APP_SRC ${UI_KIT_SOURCES})

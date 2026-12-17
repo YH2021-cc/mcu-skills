@@ -62,6 +62,7 @@
 - `<系统>UI设计文档.md`、屏幕卡片、设计 token
 - UI 数据/事件/命令契约
 - 屏幕 ID、对象/事件命名、用户明确选择并锁定的 LVGL 主版本（8.x / 9.x）/ UI 来源；组件库按该版本选择独立实现
+- 组件使用清单（组件 ID、使用屏幕、依赖组件；代码生成只复制这些组件及依赖）
 - 资源/显示缓冲/性能预算
 - 用户确认的设计与未决项
 
@@ -86,7 +87,7 @@
 - `drivers/`（板外芯片/设备驱动：DHT11/SHT30/W25Q64 等；不写引脚/寄存器/业务）
 - `bsp/`（GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash/板级初始化；同类外设用 ID 统一管理多个实例）
 - `third_party/`（TinyUSB/mbedTLS/外部协议栈等其他独立库；不修改；版本/License 记录；核心平台库不在此）
-- `ui/`（`generated/` + `custom/`、`ui_kit/`、资源、`lv_conf.h`；LVGL 源码放 `middleware/lvgl/`）
+- `ui/`（`generated/` + `custom/`、资源、`lv_conf.h`；`ui_kit/` 只含实际使用组件及依赖；LVGL 源码放 `middleware/lvgl/`）
 - `Core/`、`Drivers/`（启动/基础初始化与厂商库）
 - `Project/`（CMake 或 ARM-MDK 二选一；DEBUG/RELEASE 两套；C 标准/Keil 策略明确）
 - `Assets`：模板/边界检查/测试脚本与 memory budget 结果

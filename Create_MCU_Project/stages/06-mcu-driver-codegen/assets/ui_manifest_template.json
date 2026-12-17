@@ -2,6 +2,15 @@
   "schema_version": 1,
   "generated_by": "mcu-driver-codegen",
   "lvgl_version": "<8.x | 9.x>",
+  "kit_version": "<v8 | v9>",
+  "components": [
+    {
+      "id": "<component_id>",
+      "file": "ui_comp_<component_id>",
+      "used_by": ["<screen_id>"],
+      "dependencies": ["<component_id>"]
+    }
+  ],
   "screens": [
     {
       "id": "<screen_id>",

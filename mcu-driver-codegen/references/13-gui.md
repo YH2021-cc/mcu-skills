@@ -11,6 +11,7 @@
 - UI 只调用 app 对外接口/消息；不读取传感器、GPIO、DMA、寄存器，不调用 BSP 硬件接口。
 - UI 不写业务规则、协议、存储逻辑。
 - 用户选择 LVGL 8.x 后只使用 `assets/ui_kit/v8/`；选择 9.x 后只使用 `assets/ui_kit/v9/`。两套独立，不互相 include、不用同一份 `#if` 双版本。
+- 组件只生成实际使用的：从 UI 设计、屏幕卡和生成代码中收集 `ui_comp_*` 引用，并补齐组件依赖闭包；**未使用组件不得生成，也不得复制到 `ui/ui_kit/`**。
 - LVGL 源码统一放 `middleware/lvgl/`，不修改上游，不放进 `ui/`；核心平台库（FreeRTOS、LwIP、FatFs、LVGL）都放 `middleware/<name>/`，`third_party/` 放其他独立库。
 
 ## 1. 目录：GUI Guider 风格 generated/ + custom/
@@ -19,7 +20,7 @@
 ui/
 ├── generated/                    # 生成区：可重复生成，不手改
 │   ├── ui_init.c/h               # UI 入口：主题 + 首屏 + custom hooks
-│   ├── ui_manifest.json          # 屏幕/对象/事件/资源 ID 清单
+│   ├── ui_manifest.json          # 组件/屏幕/对象/事件/资源 ID 清单
 │   ├── ui_events.c/h             # 集中事件绑定与分发
 │   ├── ui_widgets.c/h            # 共享控件/对象构建（如有）
 │   ├── ui_screens/
@@ -30,15 +31,17 @@ ui/
 │   ├── ui_custom.c/h             # 稳定 custom hooks
 │   ├── ui_screen_<id>_custom.c/h # 可选：单屏手写逻辑
 │   └── ...
-├── ui_kit/                       # 从 assets/ui_kit/v8 或 v9 复制的独立组件库
+├── ui_kit/                       # 仅主题 + 实际使用组件 + 裁剪后的 ui_kit.h
 └── lv_conf.h                     # 只维护一份 UI 配置
 ```
 
 - `generated/` 由代码生成器生成；重新生成会覆盖，不允许手改，否则改动会丢失。
 - `custom/` 是用户代码区；生成器只创建缺失的空模板，不覆盖已有文件。
-- `ui_kit/` 是组件库，不是生成区；复制后不丢，屏幕生成器不得覆盖其内容。
+- `ui_kit/` 是“使用子集”工作副本：只包含 `ui_theme.*`、实际使用的 `ui_comp_*.c/h` 及其依赖，以及按使用集合裁剪的 `ui_kit.h`。**不得把 `assets/ui_kit/v8/` 或 `v9/` 整目录复制过来**。
+- 生成器按 `ui_manifest.json` 的 `components` 同步 `ui/ui_kit/`：补齐使用组件及依赖，删除不再使用的 `ui_comp_*`；`ui_kit.h` 只 include 主题和最终组件集合。
+- `ui_kit/` 里的组件文件来自上游/组件库，不手改；需要定制时放 `ui/custom/`，不要改 `ui/ui_kit/`。
 - `lv_conf.h` 放 `ui/`，通过 include path 提供，不在别处复制第二份；生成器不得每次重建配置文件。
-- 重新生成只覆盖 `ui/generated/`；`ui/custom/`、`ui_kit/`、`ui/lv_conf.h` 的既有用户内容必须保留。
+- 重新生成覆盖 `ui/generated/`，并按使用清单同步 `ui_kit/` 组件子集；`ui/custom/` 与 `ui/lv_conf.h` 的既有用户内容必须保留。
 - `ui/generated/ui_assets/` 之外若需单独维护手写资源，放 `ui/custom/assets/` 并在 manifest 登记。
 - 屏幕 ID、对象 ID、事件 ID、资源 ID 在 UI 设计阶段确定，必须稳定；重新生成不能改变名字。
 
@@ -92,6 +95,15 @@ void ui_screen_<id>_update(const ui_screen_<id>_model_t *p_model);
 {
   "schema_version": 1,
   "lvgl_version": "9.6.0",
+  "kit_version": "v9",
+  "components": [
+    {
+      "id": "<component_id>",
+      "file": "ui_comp_<component_id>",
+      "used_by": ["<screen_id>"],
+      "dependencies": ["<component_id>"]
+    }
+  ],
   "screens": [
     {
       "id": "<screen_id>",
@@ -105,7 +117,10 @@ void ui_screen_<id>_update(const ui_screen_<id>_model_t *p_model);
 }
 ```
 
+- `kit_version` 记录所选组件库版本（v8/v9），不能与 `lvgl_version` 混用。
+- `components` 是唯一的使用清单：直接使用 + 依赖闭包；`file` 固定为 `ui_comp_<component_id>`。每条 `dependencies` 记录直接依赖，闭包中的组件也必须各自出现在 `components` 中。
 - 重新生成时以清单为输入；清单变化必须反映到稳定符号。
+- `ui/ui_kit/` 的 `ui_comp_*.c/h` 文件集合必须与 `components` 一致（另加 `ui_theme.*` 与裁剪后的 `ui_kit.h`）。
 - 对象/事件/资源的实际字段可按设计文档扩展，但 ID 不随意改名。
 
 ## 3. 自定义代码
@@ -125,8 +140,21 @@ void ui_custom_deinit(void);
 
 - `middleware/lvgl/`：LVGL 上游源码，保留版本、来源、License，不修改。
 - `ui/lv_conf.h`：唯一配置；`LV_CONF_INCLUDE_SIMPLE` 或对应 include 路径按工程配置。
-- `ui/ui_kit/`：所选 v8/v9 组件库；`ui_theme.*`、`ui_comp_*`、`ui_kit.h` 一起复制。
+- `ui/ui_kit/`：所选 v8/v9 的**使用子集**；只复制 `ui_theme.*`、实际使用（含依赖）的 `ui_comp_*.c/h`，再生成裁剪后的 `ui_kit.h`。不得整库复制。
 - `middleware/lvgl/` 适配/port 代码放 `bsp/`、`middleware/` 或独立 port 文件；不要把 port 代码写进上游源码。
+
+### 4.1 组件子集（强制）
+
+1. 从 UI 设计/屏幕卡的“组件引用”、生成代码里的 `ui_comp_<id>` 收集直接使用组件。
+2. 递归扫描这些组件头文件中的 `#include "ui_comp_<dep>.h"`，得到依赖闭包；最终集合写入 `ui_manifest.json.components`。
+3. 只从所选版本的 `assets/ui_kit/v8|v9` 复制：`ui_theme.c/h` + 最终集合中的 `ui_comp_<id>.c/h`。
+4. 重新生成 `ui/ui_kit/ui_kit.h`，只 include `ui_theme.h` 和最终集合中的组件头；**不得 include 未使用组件**。
+5. 删除 `ui/ui_kit/` 中不在最终集合里的 `ui_comp_*`；不能留下“以前选过但已不再使用”的组件。
+6. 生成代码只包含实际使用的组件头（或裁剪后的 `ui_kit.h`）；不要依赖未复制组件也能编译。
+7. CMake/Keil 只加入最终子集文件；组件子集变小时，构建清单同步删除旧文件。
+
+**判定标准**：`ui/ui_kit/` 中不存在未在 `ui_manifest.json.components` 里出现的 `ui_comp_*`；`ui_kit.h` 的 include 集合不超出该清单；清单中的每个组件文件都存在。
+
 - 构建必须包含：
   - `ui/generated/*.c`
   - `ui/generated/ui_screens/*.c`
@@ -170,6 +198,8 @@ void ui_custom_deinit(void);
 - [ ] `ui_manifest.json` 的屏幕/对象/事件 ID 与代码一致
 - [ ] 生成回调只调用 app 接口或 custom hook，不写业务/硬件
 - [ ] 深/浅主题运行期切换，组件无写死颜色/主题分支
+- [ ] `ui/ui_kit/` 只包含使用组件 + 依赖 + 主题；无未使用 `ui_comp_*`；`ui_kit.h` 已裁剪
+- [ ] `ui_manifest.json.components` 与 `ui/ui_kit/` 组件文件集合一致
 - [ ] CMake/Keil 已加入 generated/custom/ui_kit/LVGL 源和 include
 - [ ] `lv_conf.h` 只有一份，版本/来源/License 可查
 - [ ] 单一 UI 任务/主循环；无跨任务直接操作 LVGL

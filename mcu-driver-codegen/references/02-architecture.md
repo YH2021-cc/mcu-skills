@@ -129,7 +129,7 @@ ProjectName/
 │   │   ├── ui_assets/
 │   │   └── ...
 │   ├── custom/          # 手写区：生成器不覆盖
-│   ├── ui_kit/          # v8 或 v9 组件库
+│   ├── ui_kit/          # 仅使用组件（含依赖）+ 主题 + 裁剪入口头
 │   └── lv_conf.h
 ├── Project/
 │   ├── CMake/

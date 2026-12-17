@@ -1,4 +1,4 @@
-﻿---
+---
 name: create-mcu-project
 description: MCU 项目一条龙（Create_MCU_Project）。当用户要"从想法到代码"完整开发一个单片机项目（STM32/51/Arduino 等），或希望一次跑完"需求分析 → 硬件选型 → 功能拆解 → UI设计 → 硬件搭建 → 代码生成"时使用。本 skill 内嵌 6 个阶段（stages/ 下各有一份完整 SKILL.md 与配套 references/assets），按顺序读取并执行，逐份产出：需求功能清单 → 硬件选型清单 → 功能拆解文档 → UI设计文档（仅GUI） → 硬件搭建文档 → app/common/middleware/drivers/bsp/third_party/ui 代码与工程配置。安装本 skill 即包含全部阶段，无需单独安装六个子 skill；每个阶段仍严格按它自己的 SKILL.md 执行。支持完整链路，也支持只跑其中某一阶段。
 allowed-tools: 
@@ -93,7 +93,7 @@ Create_MCU_Project/
 | ① 需求分析 | `stages/01-mcu-requirement-analysis/SKILL.md` | 用户想法/描述 | `<系统>需求功能清单.md` | 需求模糊/详细分支、是否继续扩展、最终范围 |
 | ② 硬件选型 | `stages/02-mcu-hardware-selection/SKILL.md` | 需求功能清单 | `<系统>硬件选型清单.md`（含 BOM 核验列与来源） | 主控平台、面包板/PCB、关键器件核验状态 |
 | ③ 功能拆解 | `stages/03-mcu-functional-decomposition/SKILL.md` | 需求清单 + 选型清单 | `<系统>功能拆解文档.md` | 模块映射表、模块编号 |
-| ④ UI 设计 | `stages/04-mcu-lvgl-ui-design/SKILL.md` | 需求清单 + 选型清单 + 拆解文档 | `<系统>UI设计文档.md` + `docs/ui/`（仅 GUI） | 显示/输入约束、屏幕流程、风格方向、屏幕规格、LVGL 版本 |
+| ④ UI 设计 | `stages/04-mcu-lvgl-ui-design/SKILL.md` | 需求清单 + 选型清单 + 拆解文档 | `<系统>UI设计文档.md` + `docs/ui/`（仅 GUI；含组件使用清单） | 显示/输入约束、屏幕流程、风格方向、屏幕规格、LVGL 版本、组件使用清单 |
 | ⑤ 硬件搭建 | `stages/05-mcu-hardware-building/SKILL.md` | 选型清单（必需）+ 拆解文档（推荐）+ UI 接口需求（GUI 项目） | `<系统>硬件搭建文档.md`（含引脚核验记录） | 引脚库存表、引脚表、引脚核验状态、冲突结论 |
 | ⑥ 代码生成 | `stages/06-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 + UI设计文档（GUI） | `app/`、`common/`、`middleware/`（含 LVGL/FreeRTOS/LwIP/FatFs 等核心平台库）、`drivers/`、`bsp/`、`third_party/`、`ui/`（generated/custom + ui_kit）、`Core/`、`Drivers/`、`Project/`、工程配置 | 工程约定书、DEBUG/RELEASE、C 标准、库版本/来源、UI 来源 |
 
@@ -141,7 +141,7 @@ Create_MCU_Project/
 ### 第 6 步：代码生成
 
 1. 读 `stages/06-mcu-driver-codegen/SKILL.md`
-2. 把拆解文档 + 搭建文档 + 选型清单 + UI设计文档（GUI 项目）路径交给它
+2. 把拆解文档 + 搭建文档 + 选型清单 + UI设计文档（GUI 项目，含组件使用清单）路径交给它
 3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → 空项目/CubeMX → CMake/ARM-MDK；同时确认 C 标准、Keil 工程策略、switch 策略；GUI/LVGL 主版本（8.x/9.x）和 UI 来源优先复用 UI 设计文档，不重复问；若仍未选择版本，生成前必须让用户选，不能默认
 4. 产出 `app/`、`common/`、`middleware/`（含 LVGL/FreeRTOS/LwIP/FatFs 等核心平台库）、`drivers/`、`bsp/`、`third_party/`、`ui/`（generated/custom + ui_kit）、`Core/`、`Drivers/`、`Project/` 与工程配置
 5. 更新 runbook
