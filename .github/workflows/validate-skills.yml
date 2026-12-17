@@ -1,0 +1,22 @@
+name: Validate skills
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Stage copies match top-level skills
+        run: python3 tools/sync_stages.py --check
+      - name: Skill resource links resolve
+        run: python3 tools/check_skill_resources.py
+      - name: Python validators compile
+        run: python3 -m compileall -q tools mcu-requirement-analysis/scripts mcu-hardware-selection/scripts mcu-functional-decomposition/scripts mcu-lvgl-ui-design/scripts mcu-hardware-building/scripts mcu-driver-codegen/scripts Create_MCU_Project/scripts
+      - name: Contract validator smoke tests
+        run: python3 tools/test_contracts.py

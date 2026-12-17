@@ -62,7 +62,7 @@
 
 - 调试/发布宏：`DEBUG=1` / `RELEASE=1, NDEBUG`
 - 厂商库/芯片宏：如 `USE_HAL_DRIVER`、`STM32F103xB`（按实际）
-- GUI 配置：使用 `ui/lv_conf.h` 时加 `LV_CONF_INCLUDE_SIMPLE`（并通过 include path 指向 `ui`）
+- GUI 配置：使用 `ui/lv_conf.h` 时加 `LV_CONF_INCLUDE_SIMPLE` 和 `APP_USE_GUI=1`（并通过 include path 指向 `ui`）
 - 堆栈/RTOS 配置宏：按实际
 
 ## 6. DEBUG / RELEASE target

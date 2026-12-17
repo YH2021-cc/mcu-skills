@@ -59,6 +59,7 @@ void ui_deinit(void);
 - `ui_init()` 只做 UI 层初始化：主题、`ui_widgets_init`、首屏、`ui_events_init`、UI 焦点/输入组、custom init。
 - `ui_init()` 不负责 `lv_init()`、LCD/触摸驱动、flush、tick；这些由 BSP/LVGL port 和 app/main 完成。
 - `ui_init()` 在 `lv_init()`、显示/输入设备注册之后调用。
+- 建议启动顺序固定为：`bsp_board_init()`（含 `lv_init` + 显示/输入 port + tick）→ `ui_init()` → `app_init()` → 主循环/RTOS；GUI 工程定义 `APP_USE_GUI=1`。`app_main_bare.c`/`app_main_rtos.c` 已用该宏放置 `ui_init()` 调用。
 - 首屏由 manifest 的 `initial` 屏幕决定。
 - 实际生成时可以替换 `ui_screen_template` 为初始屏幕的 `ui_screen_<id>_create()`。
 
@@ -89,7 +90,7 @@ void ui_screen_<id>_update(const ui_screen_<id>_model_t *p_model);
 
 ### 清单
 
-`ui/generated/ui_manifest.json` 是生成器和 UI 的契约，至少包含：
+`ui/generated/ui_manifest.json` 是生成器生成的产物，必须从 `docs/ui/ui-spec.json` 派生/核对（不手工另写）；`ui-spec.json` 是设计侧单一事实源。生成器还要检查两者 screen/component/event ID 一致。至少包含：
 
 ```json
 {
@@ -145,8 +146,8 @@ void ui_custom_deinit(void);
 
 ### 4.1 组件子集（强制）
 
-1. 从 UI 设计/屏幕卡的“组件引用”、生成代码里的 `ui_comp_<id>` 收集直接使用组件。
-2. 递归扫描这些组件头文件中的 `#include "ui_comp_<dep>.h"`，得到依赖闭包；最终集合写入 `ui_manifest.json.components`。
+1. 以 `docs/ui/ui-spec.json.components` 为唯一直接使用清单；其中必须来自 UI 设计/屏幕卡并已包含依赖闭包。
+2. 递归扫描这些组件头文件中的 `#include "ui_comp_<dep>.h"`，复核依赖闭包；最终集合同步写入 `ui_manifest.json.components`。
 3. 只从所选版本的 `assets/ui_kit/v8|v9` 复制：`ui_theme.c/h` + 最终集合中的 `ui_comp_<id>.c/h`。
 4. 重新生成 `ui/ui_kit/ui_kit.h`，只 include `ui_theme.h` 和最终集合中的组件头；**不得 include 未使用组件**。
 5. 删除 `ui/ui_kit/` 中不在最终集合里的 `ui_comp_*`；不能留下“以前选过但已不再使用”的组件。

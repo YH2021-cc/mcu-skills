@@ -31,3 +31,7 @@ desktop.ini
 
 # Local DSH rollback/backup (contains profile/session data and credentials)
 .rollback/
+
+# Python bytecode
+__pycache__/
+*.pyc

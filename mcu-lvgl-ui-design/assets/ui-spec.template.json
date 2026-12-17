@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "lvgl_version": "<8.x | 9.x>",
+  "kit_version": "<v8 | v9>",
+  "screens": [
+    {
+      "id": "<screen_id>",
+      "name": "<screen_name>",
+      "initial": true,
+      "description": "<purpose>",
+      "components": ["button"],
+      "objects": ["<object_id>"],
+      "states": ["normal", "loading", "empty", "error", "offline", "disabled"],
+      "events": ["evt_<screen>_<widget>_<event>"],
+      "assets": ["<asset_id>"]
+    }
+  ],
+  "components": [
+    {
+      "id": "button",
+      "used_by": ["<screen_id>"],
+      "dependencies": []
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_<screen>_<widget>_<event>",
+      "screen_id": "<screen_id>",
+      "source": "<widget_or_component_id>",
+      "type": "<click|value_changed|ready|cancel|...>",
+      "payload": ["<field>"],
+      "consumer": "<app|ui>",
+      "description": "<intent>"
+    }
+  ],
+  "data_bindings": [
+    {
+      "id": "BIND-001",
+      "screen_id": "<screen_id>",
+      "control": "<control_id>",
+      "source": "SIG-001",
+      "mode": "<read|command>",
+      "notes": "<frequency_and_handling>"
+    }
+  ],
+  "assets": [
+    {
+      "id": "<asset_id>",
+      "type": "<font|image|icon|data>",
+      "source": "<source_path>",
+      "license": "<license>"
+    }
+  ]
+}

@@ -15,7 +15,7 @@
 ## 2. 复制与接入
 
 - **不要整目录复制** `assets/ui_kit/v8/` 或 `assets/ui_kit/v9/`。
-- 先按 UI 设计/屏幕卡/生成代码收集直接使用的 `ui_comp_<id>`，再递归解析组件头中的 `#include "ui_comp_<dep>.h"`，得到最终集合，写入 `ui_manifest.json.components`。
+- 以 `docs/ui/ui-spec.json.components` 为唯一直接使用清单；先复核这些组件头中的 `#include "ui_comp_<dep>.h"` 依赖闭包，再写入 `ui_manifest.json.components`。不要从“整个 UI Kit”或模板目录反推使用集合。
 - 只把以下文件复制到 `ui/ui_kit/`：
   - `ui_theme.c/h`
   - 最终集合中的 `ui_comp_<id>.c/h`

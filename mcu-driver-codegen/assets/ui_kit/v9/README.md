@@ -1,4 +1,4 @@
-# MCU LVGL UI Kit v9
+﻿# MCU LVGL UI Kit v9
 
 独立 LVGL **9.x** 版本；不要与 `v8/` 混用。生成前必须由用户明确选择 8.x 或 9.x。
 
@@ -46,7 +46,7 @@
 - v8 与 v9 的 Element Plus 映射组件同名、各自独立实现；使用前仍必须先锁定 LVGL 主版本。
 ## 使用
 
-1. **代码生成不得整目录复制本库**；先根据 UI 设计/屏幕卡收集使用的 `ui_comp_*` 及依赖，只把 `ui_theme.*`、最终集合的 `ui_comp_*.c/h` 复制到 `ui/ui_kit/`，并重新生成只 include 已用组件的裁剪版 `ui_kit.h`。未使用组件不得生成或保留。下面的 `font_small/font_body/font_title/font_large` 是项目裁剪后的字体指针示例，需替换为实际字体。
+1. **代码生成不得整目录复制本库**；先按 `docs/ui/ui-spec.json.components` 复核使用的 `ui_comp_*` 及依赖，只把 `ui_theme.*`、最终集合的 `ui_comp_*.c/h` 复制到 `ui/ui_kit/`，并重新生成只 include 已用组件的裁剪版 `ui_kit.h`。未使用组件不得生成或保留。下面的 `font_small/font_body/font_title/font_large` 是项目裁剪后的字体指针示例，需替换为实际字体。
 2. 先初始化 LVGL，再调用 `ui_theme_init()`：
 
 ```c

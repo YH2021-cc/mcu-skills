@@ -1,7 +1,6 @@
 ---
 name: mcu-lvgl-ui-design
 description: 为 MCU 项目做 LVGL 界面设计：在需求、硬件选型、功能拆解之后，确认显示/输入/内存/LVGL 版本约束，输出信息架构、视觉系统、屏幕规格、数据/事件契约、资源与性能预算，并交接给硬件搭建和代码生成。只做 UI 设计与交接，不替代代码生成；无 GUI 时跳过。
-allowed-tools: 
 disable: false
 disable-model-invocation: false
 ---
@@ -73,7 +72,7 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 ### 1.2 再确认 LVGL 与 UI 来源
 
 - **必须让用户选择 LVGL 主版本：8.x 或 9.x**。8.x/9.x 不混用 API；用户没选时不要开始 UI 设计，不允许按“常见版本”替用户默认。
-- 8.x/9.x 两套组件库独立存在（见代码生成阶段 `assets/ui_kit/v8`、`v9`），设计 token/屏幕卡不写死版本 API；但屏幕涉及的具体控件/动画要能映射到所选版本。
+- 8.x/9.x 两套组件库独立存在（位于**代码生成阶段 skill** 的 `assets/ui_kit/v8`、`v9`，不是本设计 skill 的相对资源），设计 token/屏幕卡不写死版本 API；但屏幕涉及的具体控件/动画要能映射到所选版本。
 - LVGL 精确版本（含补丁版本，如 8.3.11 / 9.6.0）以项目锁定为准；记录来源/License、是否已集成、`lv_conf.h` 在哪里。
 - UI 来源：
   - 用户提供设计：按截图/设计稿/交互说明；只做可行性修正，不擅自改视觉风格。
@@ -165,6 +164,15 @@ MCU 可行性门槛在所有路径都保留：任何模式都不能跳过显示/
 - 屏幕优先复用组件，不要每屏复制样式
 - 交付**组件使用清单**：组件 ID（对应 `ui_comp_<id>`）、使用屏幕、依赖组件；只列最终实际使用的组件。代码生成据此只复制使用组件及依赖，未使用组件不会生成。
 
+### 5.1 组件使用清单与 `ui-spec.json`
+
+- 人读输出是 `<系统>UI设计文档.md`、screen cards、tokens、事件/数据契约；**机器可读单一事实源**是 `docs/ui/ui-spec.json`（模板 `assets/ui-spec.template.json`）。
+- `ui-spec.json` 至少包含：`screens`、`components`、`data_bindings`、`events`、`assets`、`lvgl_version`、`kit_version`。
+- 每个 `components` 条目写 `id`（对应 `ui_comp_<id>`）、`used_by`、`dependencies`；必须包含依赖闭包，只列实际使用组件。
+- 每个 screen 写稳定 `id`、`name`、`initial`、`components`、`objects`、状态、事件和资产引用；事件 ID 稳定，数据绑定引用功能拆解的 `SIG-*`。
+- 代码生成阶段的 `ui_manifest.json` 必须由 `ui-spec.json` 生成/核对，不得手工另写一份互相漂移的清单。
+- 生成后运行 `scripts/check_ui_spec.py --project-root .`；校验失败不得交接给代码生成。
+
 ## 6. LVGL 交接设计
 
 - 确定 LVGL 版本对应的 API/组件可用性；设计规格保持版本中立，实现映射标版本。
@@ -241,6 +249,7 @@ docs/ui/
 ├── screens/<screen-id>.md          # 每屏 screen card
 ├── design-tokens.md                # 颜色/字体/间距/状态/动效
 ├── ui-event-contract.md             # UI model / 事件 / 命令
+├── ui-spec.json                     # 机器可读交接单一事实源（屏幕/组件/依赖/事件/绑定）
 ├── asset-budget.md                  # 字体/图片/动画/显示缓冲预算
 ├── hardware-interface-requirements.md # 给硬件搭建的显示/触摸/背光/输入需求
 ├── constraint-trace.md               # 需求/硬件/性能 → UI 决定追溯
@@ -283,6 +292,8 @@ docs/ui/
 - [ ] 已做输入、长文本、错误/空状态、目标分辨率验证
 - [ ] 代表性屏幕已做独立只读评审，或写明未评审原因
 - [ ] 设计文档冲突已列出并按优先级决定
+- [ ] `docs/ui/ui-spec.json` 已生成并通过 `scripts/check_ui_spec.py`；组件/屏幕/事件/数据绑定与 screen cards 一致
+- [ ] 组件使用清单包含依赖闭包，且不含未使用组件
 - [ ] 代码生成交接包完整，未把设计稿当实现
 
 反模式：
@@ -312,6 +323,7 @@ docs/ui/
 ### assets
 
 - `assets/ui-spec-template.md`
+- `assets/ui-spec.template.json`：`docs/ui/ui-spec.json` 机器可读模板
 - `assets/screen-card-template.md`
 - `assets/design-tokens-template.md`
 - `assets/ui-event-contract-template.md`
@@ -334,6 +346,7 @@ docs/ui/
 - `scripts/check_ui_theme.py`：检查 `UI_COLOR_*` 双主题完整性、palette 缺项、组件硬编码颜色/主题分支
 - `scripts/compare_ui_screenshots.py`：比较基线/当前 PNG，输出缺失、新增、尺寸和像素差异；需要 Pillow 时生成并排 diff 图
 - `scripts/README.md`：用法、依赖和退出码
+- `scripts/check_ui_spec.py`：校验 `docs/ui/ui-spec.json` 的屏幕/组件/依赖/事件/绑定结构，并核对组件文件与 screen card
 
 `examples/example-thermostat-320x240.md` 只是格式示例，不是默认设计模板；页面、屏幕模式和组件必须由项目需求与硬件选型推导。
 - `examples/example-thermostat-320x240.md`

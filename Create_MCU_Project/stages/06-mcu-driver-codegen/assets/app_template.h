@@ -16,7 +16,7 @@ extern "C" {
 /**
  * @brief 初始化应用任务、状态机和服务.
  * @return ERR_OK 成功；其他错误码失败.
- * @note 在 bsp_board_init() 之后调用；RTOS 工程在创建任务前调用.
+ * @note 在 bsp_board_init() 之后调用；GUI 工程在 ui_init() 之后调用；RTOS 工程在创建任务前调用.
  */
 err_t app_init(void);
 

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "inputs": {
+    "requirements": "specs/requirements.json",
+    "bom": "specs/bom.json",
+    "modules": "specs/modules.json",
+    "pinmap": "specs/pinmap.json",
+    "ui_spec": "docs/ui/ui-spec.json"
+  },
+  "libraries": [
+    {
+      "name": "lvgl",
+      "version": "<version>",
+      "path": "middleware/lvgl",
+      "source": "<url_or_package>",
+      "license": "<license>"
+    }
+  ],
+  "modules": [
+    {
+      "module_id": "M-001",
+      "requirement_ids": ["R-001"],
+      "hardware_id": "HW-001",
+      "files": ["app/<module>.c/h", "bsp/<module>.c/h"],
+      "pin_assignment_ids": ["PA-001"]
+    }
+  ],
+  "application_logic": [
+    {
+      "id": "APP-001",
+      "files": ["app/<logic>.c/h"]
+    }
+  ],
+  "build": {
+    "tool": "<cmake|mdk>",
+    "c_standard": "<c99|c11>",
+    "debug": true,
+    "release": true
+  },
+  "ui": {
+    "enabled": true,
+    "lvgl_version": "<8.x|9.x>",
+    "kit_version": "<v8|v9>",
+    "ui_spec": "docs/ui/ui-spec.json",
+    "components": ["button"],
+    "ui_init": "ui/generated/ui_init.c"
+  }
+}

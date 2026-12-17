@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "platform": {
+    "mcu": "<user_selected_mcu>",
+    "package": "<package>",
+    "board": "<board_or_minimum_system>",
+    "selection_source": "user",
+    "confirmed": true
+  },
+  "assignments": [
+    {
+      "id": "PA-001",
+      "module_id": "M-001",
+      "hardware_id": "HW-001",
+      "signal": "<module_signal_name>",
+      "pin": "<MCU_pin>",
+      "af": "<alternate_function_or_GPIO>",
+      "direction": "<input|output|bidirectional>",
+      "level": "<3.3V|5V|other>",
+      "fivev_tolerant": false,
+      "source": "<datasheet_or_CubeMX_or_schematic_version>",
+      "verification": "<verified|partial|unverified|conflict>",
+      "alternatives": ["<alternative_pin>"],
+      "reason": "<why_this_pin>"
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "CONFLICT-001",
+      "text": "<pin_or_electrical_conflict>",
+      "handling": "<resolution>"
+    }
+  ]
+}

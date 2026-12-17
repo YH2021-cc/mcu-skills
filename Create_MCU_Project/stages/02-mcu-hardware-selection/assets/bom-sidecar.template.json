@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "platform": {
+    "mcu": "<user_selected_mcu_or_specified_model>",
+    "package": "<package>",
+    "board": "<board_or_minimum_system>",
+    "selection_source": "user",
+    "confirmed": true
+  },
+  "build_mode": "<breadboard|pcb>",
+  "items": [
+    {
+      "id": "HW-001",
+      "name": "<item_name>",
+      "model": "<model>",
+      "role": "<controller|sensor|display|actuator|input|communication|storage|power|tool|other>",
+      "qty": 1,
+      "interface": "<interface>",
+      "power": "<rail_or_supply>",
+      "requirement_ids": ["R-001"],
+      "alternatives": ["<alternative_model>"],
+      "verification": {
+        "status": "<verified|partial|unverified|conflict>",
+        "source": "<manual_url_or_document>",
+        "checked_at": "<YYYY-MM-DD>"
+      },
+      "notes": "<notes>"
+    }
+  ],
+  "power_budget": [
+    {
+      "rail": "<5V|3.3V|other>",
+      "source": "<USB|adapter|battery|regulator>",
+      "peak_ma": 0,
+      "margin_pct": 30
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "<CONFLICT-001>",
+      "text": "<conflict_or_risk>",
+      "handling": "<resolution>"
+    }
+  ]
+}

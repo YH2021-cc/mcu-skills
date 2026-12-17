@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "modules": [
+    {
+      "id": "M-001",
+      "seq": 1,
+      "name": "<module_name>",
+      "hardware_id": "HW-001",
+      "requirement_ids": ["R-001"],
+      "responsibility": "<input_process_output>",
+      "depends_on": [],
+      "interfaces": ["SIG-001"],
+      "verification": "<independent_observable_check>",
+      "risks": ["<failure_or_degradation>"]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "SIG-001",
+      "name": "<signal_name>",
+      "producer": "M-001",
+      "consumers": ["M-002"],
+      "type": "<float|uint16_t|bool|struct_name>",
+      "unit": "<unit_or_none>",
+      "range": {"min": "<min>", "max": "<max>"},
+      "default": "<default_value>",
+      "invalid": "<invalid_handling>",
+      "update": "<period_or_trigger>",
+      "owner": "<module_or_task>",
+      "concurrency": "<main_loop|task|xTaskQueue|critical_section>"
+    }
+  ],
+  "tests": [
+    {
+      "id": "T-001",
+      "module_id": "M-001",
+      "kind": "unit",
+      "criterion": "<observable_pass_criterion>"
+    }
+  ],
+  "application_logic": [
+    {
+      "id": "APP-001",
+      "name": "<application_logic_name>",
+      "owner": "app",
+      "requirement_ids": ["R-001"],
+      "acceptance": "<acceptance_criterion>"
+    }
+  ]
+}

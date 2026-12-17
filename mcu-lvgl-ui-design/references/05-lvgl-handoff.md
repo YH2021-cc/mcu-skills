@@ -11,6 +11,7 @@
 - font subset plan / 截图基线
 - UI model / event / command contract
 - 组件使用清单：组件 ID（`ui_comp_<id>`）、使用屏幕、依赖组件；只列实际使用组件
+- `docs/ui/ui-spec.json`：机器可读单一事实源（屏幕、组件、依赖、事件、数据绑定）
 - asset budget
 - LVGL 版本/配置、屏幕分辨率/色深/输入
 - 用户已确认的设计责任和未决项
@@ -33,8 +34,8 @@ ui/
 ```
 
 - LVGL 源码在 `middleware/lvgl/`；`ui/` 只放 UI 代码/资源/配置。
-- 代码生成阶段按 `generated/` + `custom/` 生成/落地；设计阶段只给屏幕卡、ID、事件契约和组件使用清单。
-- 组件使用清单决定 `ui/ui_kit/` 的内容：代码生成只复制清单中的组件及依赖，未使用组件不得生成。
+- 代码生成阶段按 `generated/` + `custom/` 生成/落地；设计阶段只给屏幕卡、ID、事件契约、组件使用清单和 `ui-spec.json`。
+- `ui-spec.json.components` 决定 `ui/ui_kit/` 的内容：代码生成只复制清单中的组件及依赖，未使用组件不得生成；`ui_manifest.json` 由它派生，不手工另写。
 - `ui_init` 负责主题、首屏、输入设备/焦点的 UI 初始化；显示/触摸 BSP 初始化在 BSP 层。
 - 屏幕模块管理页面生命周期；屏幕按需创建，必要时删除。
 - UI 模块只依赖 app 公开接口/消息和 LVGL；不直接 include BSP/drivers 的内部头。

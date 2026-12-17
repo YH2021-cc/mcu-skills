@@ -1,7 +1,6 @@
 ---
 name: mcu-driver-codegen
 description: 按需求、硬件选型、功能拆解、硬件搭建与 UI设计文档（GUI 项目），生成完整的 MCU 工程代码与工程配置。先按固定顺序确认：裸机/RTOS（RTOS 必须选定 LTS 版本）、HAL/标准库、GUI（需要时优先读取 UI 设计中的 LVGL 版本与 UI 来源）、空项目/CubeMX 工程、CMake/ARM-MDK；始终生成 DEBUG 与 RELEASE。按 app / common / middleware / drivers / bsp / third_party / ui 分层，BSP 统一管理 GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、时钟、NVIC、片内 Flash、板级初始化与引脚映射，支持多实例按 ID 统一管理；驱动与上层使用统一 err_t、OOP、状态机、命名/注释规范，并做代码审查与防御性编程自检。
-allowed-tools: 
 disable: false
 disable-model-invocation: false
 ---
@@ -41,11 +40,11 @@ disable-model-invocation: false
 
 - 不需要：默认不使用，不询问 LVGL，不生成 `ui/`。
 - 需要：
-  1. 若已有 `<系统>UI设计文档.md`/`docs/ui/`，直接读取其中的 LVGL 版本、UI 来源、屏幕卡、设计 token、事件/资源/性能契约；如果已由用户锁定版本，**这些信息不重复问**。
+  1. 若已有 `<系统>UI设计文档.md`/`docs/ui/`，直接读取其中的 LVGL 版本、UI 来源、屏幕卡、设计 token、事件/资源/性能契约，以及 **`docs/ui/ui-spec.json`**；如果已由用户锁定版本，**这些信息不重复问**。
   2. **组件库/UI 实现前必须让用户选择 LVGL 8.x 还是 9.x**（如果 UI 设计文档还没锁定）：不允许按“常见版本”默认选择；用户未选就停在这里。选中后只使用 `assets/ui_kit/v8/` 或 `assets/ui_kit/v9/`，两套独立，禁止混用或一份代码里用 `#if` 双版本。
   3. 若 GUI 项目但缺少 UI设计文档：停止并要求先完成 `stages/04-mcu-lvgl-ui-design`；只有用户明确只跑代码生成时才按原来的方式补问 LVGL 版本/UI 来源。
   4. UI 生成区放 `ui/generated/`、手写区放 `ui/custom/`；`lv_conf.h` 放 `ui/`。**LVGL 源码不放 `ui/`**，统一放 `middleware/lvgl/`。
-  5. 组件库按用户版本**只复制实际使用的组件**（含依赖闭包）到 `ui/ui_kit/`，未使用组件不得生成；主题用 `ui_theme_set_mode()` 运行期切换，详见 `references/19-ui-kit.md`。
+  5. 组件库按用户版本**只复制 `ui-spec.json.components` 中的组件**（含依赖闭包）到 `ui/ui_kit/`，未使用组件不得生成；`ui/generated/ui_manifest.json` 从 `ui-spec.json` 派生并核对；主题用 `ui_theme_set_mode()` 运行期切换，详见 `references/19-ui-kit.md`。
   6. 采用 GUI Guider 风格的 `generated/` + `custom/` 目录与“屏幕 → 控件 → 回调”组织方式；生成区不手改，custom 区不覆盖。不得直接使用其非免费工具或复制其受限产物。
 
 ### 1.4 再问项目形态与库来源
@@ -72,11 +71,15 @@ disable-model-invocation: false
 
 读取：
 
-- 需求文档：产品功能、输入输出、GUI 需求、DEBUG/RELEASE 需求
-- 硬件选型：MCU 型号、HAL/标准库支持、外设/模块、RTOS/GUI 约束
-- 功能拆解：模块、接口、状态、事件、参数
-- 硬件搭建：引脚表、总线、供电、外设实例
-- UI 设计（GUI 项目）：`<系统>UI设计文档.md`、屏幕卡、设计 token、UI 数据/事件契约、资源/性能预算
+- 人读文档：需求文档、硬件选型清单、功能拆解文档、硬件搭建文档、UI 设计文档/屏幕卡。
+- 机器可读 sidecar（优先）：
+  - `specs/requirements.json`（R-*）
+  - `specs/bom.json`（HW-*、用户确认的平台）
+  - `specs/modules.json`（M-*、SIG-*、T-*）
+  - `specs/pinmap.json`（PA-*、引脚/核验）
+  - `docs/ui/ui-spec.json`（GUI：屏幕、组件、事件、数据绑定）
+- 生成前运行对应阶段校验脚本；输入缺失、ID 冲突或平台未确认时停止，不凭记忆补。
+- 代码生成前先产出 `docs/codegen-plan.json`（模板 `assets/codegen-plan.template.json`）：模块 ID→文件、需求→模块、引脚→文件、库版本/来源、构建配置、UI 组件子集。用户确认该计划后再写代码。非 GUI 项目把 `ui.enabled` 设为 `false`、`ui.components` 置空，`inputs.ui_spec` 可留空。
 
 同时检测现有工程：
 
@@ -317,15 +320,15 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 生成完成后按以下顺序自检：
 
-1. **分层**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；`ui/ui_kit/` 只含使用组件（含依赖）与裁剪后的 `ui_kit.h`，与 `ui_manifest.json.components` 一致；运行 `assets/check_layers.cmd`（或 `powershell -ExecutionPolicy Bypass -File assets/check_layers.ps1`），并按 `references/18-module-boundaries.md` 检查模块边界。
+1. **分层与契约**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；`ui/ui_kit/` 只含 `ui-spec.json`/`ui_manifest.json` 中的使用组件（含依赖）与裁剪后的 `ui_kit.h`；运行 `assets/check_layers.cmd` 与 `scripts/check_codegen.py --project-root . --check-files`，并按 `references/18-module-boundaries.md` 检查模块边界。
 2. **资源**：BSP UART/I2C/SPI/DMA/ADC/PWM/TIM/EXTI 多实例 ID 映射完整；没有只支持单个实例的遗留接口。
 3. **错误与防御**：所有 `err_t` 调用都处理；指针/长度/容量检查；无 malloc/递归；无未初始化状态；ISR 安全。
 4. **状态机**：状态图/事件表/转移表齐全；无入口/出口立即切换；switch/default 策略与约定书一致；有默认安全态。
 5. **命名/注释**：`_t`、前缀、单位、指针所有权、Doxygen、行内“为什么”齐全。
-6. **构建**：C 标准按约定书（默认 C99）；DEBUG/RELEASE 都能编译；0 警告；CMake/MDK 不混用；Keil 未确认版本时使用 README 而不是伪造 `.uvprojx`；源文件/启动/链接/宏/include 完整。
+6. **构建**：C 标准按约定书（默认 C99）；DEBUG/RELEASE 都能编译；0 警告；CMake/MDK 不混用；Keil 未确认版本时使用 README 而不是伪造 `.uvprojx`；源文件/启动/链接/宏/include 完整；GUI 项目定义 `APP_USE_GUI=1` 且启动顺序为 BSP/LVGL port → `ui_init` → `app_init`。
 7. **测试**：host 测试（启用时）覆盖状态机历史/路径；Fake/Mock 未编进固件；输出 `docs/memory-budget.md` 或用模板记录 map 预算。
 8. **审查**：用 `references/10-code-review.md` 和 `references/11-defensive-programming.md` 过一遍，列出未满足项。
-9. **报告**：列出生成文件树、库版本/来源/License、构建命令、测试结果、未验证的硬件假设。
+9. **报告**：列出生成文件树、`docs/codegen-plan.json` 的模块→文件→引脚/库映射、库版本/来源/License、构建命令、测试结果、未验证的硬件假设。
 
 ## 10. 参考文件
 
@@ -367,6 +370,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/ui_screen_template.h/.c`：生成屏幕接口模板（创建/销毁/更新）
 - `assets/ui_custom_template.h/.c`：`ui/custom/ui_custom.c/h` 手写扩展模板
 - `assets/ui_manifest_template.json`：`ui/generated/ui_manifest.json` 屏幕/对象/事件/资源清单模板
+- `assets/codegen-plan.template.json`：`docs/codegen-plan.json` 模块→文件→引脚/库映射计划模板
 - `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘、导航栏、Toast、空状态、错误状态、徽标、横幅、提示、分段选择、步进；生成时只复制使用组件）
 - `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上；API/内部实现按 v9 独立；不与 v8 混用；生成时只复制使用组件）
 - `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
@@ -376,6 +380,9 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/third_party_manifest_template.txt`：`third_party/MANIFEST.sha256` 模板
 - `assets/make_third_party_manifest.ps1`/`.cmd`：生成 third_party 哈希清单
 - `assets/memory-budget-template.md`：Flash/RAM/栈/堆预算模板
+
+### scripts
+- `scripts/check_codegen.py`：校验 `docs/codegen-plan.json`；带 `--check-files` 时校验输入 sidecar、UI 组件子集、`ui_kit.h` 裁剪和 `ui_init` 文件
 
 ## 11. 生成后的回复格式
 

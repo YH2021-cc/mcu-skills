@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "system": "<system_name>",
+  "requirements": [
+    {
+      "id": "R-001",
+      "title": "<feature_title>",
+      "category": "core",
+      "priority": "must",
+      "source": "user",
+      "status": "confirmed",
+      "requirement_text": "<what_the_system_must_do>",
+      "acceptance_criteria": ["<observable_pass_condition>"]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-001",
+      "text": "<assumption>",
+      "status": "assumed",
+      "impact": "<affected_design_or_cost>"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C-001",
+      "text": "<constraint>",
+      "source": "user",
+      "impact": "<affected_design_or_cost>"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "text": "<not_in_scope>",
+      "reason": "<why>"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-001",
+      "text": "<open_question>",
+      "decision_by": "hardware-selection",
+      "handling": "pending"
+    }
+  ]
+}

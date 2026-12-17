@@ -66,6 +66,7 @@
 - [ ] `lv_conf.h` 在 `ui/`；LVGL 源码在 `middleware/lvgl/`
 - [ ] 代码生成符合 `ui/generated/` + `ui/custom/` 结构；生成区不手改
 - [ ] 已交付组件使用清单；`ui/ui_kit/` 只生成使用组件（含依赖），未使用组件不得出现
+- [ ] `docs/ui/ui-spec.json` 已生成并通过 `scripts/check_ui_spec.py`；屏幕/组件/事件/绑定与 screen cards 一致
 - [ ] 字库/图片/动画/图表资源来源/License 记录
 
 ## 6. 资源与性能

@@ -448,6 +448,11 @@ static void ui_theme_apply_styles(void)
     lv_style_set_border_color(&s_styles[UI_STYLE_SEGMENTED_ITEM_CHECKED], ui_theme_color(UI_COLOR_PRIMARY));
     lv_style_set_radius(&s_styles[UI_STYLE_SEGMENTED_ITEM_CHECKED], 6);
 
+    lv_style_set_bg_opa(&s_styles[UI_STYLE_DIVIDER], LV_OPA_COVER);
+    lv_style_set_bg_color(&s_styles[UI_STYLE_DIVIDER], ui_theme_color(UI_COLOR_LINE));
+    lv_style_set_border_width(&s_styles[UI_STYLE_DIVIDER], 0);
+    lv_style_set_radius(&s_styles[UI_STYLE_DIVIDER], 0);
+    lv_style_set_pad_all(&s_styles[UI_STYLE_DIVIDER], 0);
     lv_style_set_bg_opa(&s_styles[UI_STYLE_SCREEN], LV_OPA_COVER);
     lv_style_set_bg_color(&s_styles[UI_STYLE_SCREEN], ui_theme_color(UI_COLOR_BG));
     lv_style_set_border_width(&s_styles[UI_STYLE_SCREEN], 0);

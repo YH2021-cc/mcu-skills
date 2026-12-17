@@ -1,7 +1,6 @@
 ---
 name: mcu-requirement-analysis
 description: 生成单片机系统需求功能清单，并在需求模糊或用户愿意时先做需求扩展。当用户要开发单片机系统（STM32/51/Arduino 等）并描述了一个系统想法时使用：需求模糊（如"我想做个智能温控风扇""做个蓝牙小车"）时，用选择题逐轮扩展需求、让用户自己勾选，直到用户表示停止；需求比较详细时，先询问用户是否需要继续扩展新需求，需要则基于现有内容补充候选功能让用户选择（每轮至少 6 条，简单/中级/高级各不少于 2 条，用户可任意挑选或全不选，全不选则换一批重新生成），不需要则直接进入功能清单。两条分支最终都走"一段话描述 → 功能清单（自己先想 + AI 生成）→ 功能取舍"，产出一份系统需求功能清单文档。只做需求分析，不写代码、不分配引脚、不做硬件选型。
-allowed-tools: 
 disable: false
 disable-model-invocation: false
 ---
@@ -45,7 +44,18 @@ disable-model-invocation: false
 - **跳过 = 未定**：用户跳过不猜，收尾才用推荐值兜底并标注
 - **用户随时可以停**：每轮都留"停止扩展，直接出清单"，说停就停
 - **文档输出是必须的**：最后一定落盘 md，不能只在对话里说
-- 默认平台 **STM32F103C8T6**（用户指定则跟随）
+- **轻量需求模式（可选）**：用户明确说「简单/课设/快速/别问太多」并同意时可启用；只补关键缺口、最多 1 轮澄清，增值候选每批 4 条（低/中/高各 ≥1），轮数减半。仍必须确认最终范围、生成稳定 ID、写 md 与 sidecar；默认仍是标准模式
+- **不预设主控平台**：需求阶段只描述“要做什么”，不替用户选定 STM32F103C8T6 或其他平台；资源粗查没有平台时只给通用风险，不按 F103 数字硬判
+- **稳定 ID**：需求用 `R-001`，假设用 `A-001`，约束用 `C-001`，未决问题用 `Q-001`；同一 ID 在本专项内不复用
+
+## 稳定 ID 与机器可读 sidecar
+
+- 人读文档：`[系统名称]需求功能清单.md`。
+- 机器可读 sidecar：`specs/requirements.json`，模板见 `assets/requirements-sidecar.template.json`；后续硬件选型、功能拆解和追溯检查都以它为机器入口。
+- Markdown 与 sidecar 内容必须一致；ID 一旦写入不得复用/改名，废弃项保留状态。
+- 需求条目字段至少包含：`id`、`title`、`category`（core/bonus）、`priority`（must/should/could）、`source`、`status`、`acceptance_criteria`、`requirement_text`。
+- 顶层还记录 `assumptions`、`constraints`、`out_of_scope`、`open_questions`；不能把假设写成已确认。
+- 生成 sidecar 后运行 `scripts/check_requirements.py --project-root .`；校验失败不得进入硬件选型。
 
 ## 工作流程：需求分析六步法
 
@@ -175,7 +185,8 @@ disable-model-invocation: false
 
 **② AI 生成清单**：基于第三步的一段话描述，按 `references/prompt-templates.md` 的模板生成，要求：
 - 按 **核心功能** 和 **加分功能** 分类
-- 每条含具体细节（数据来源、控制逻辑、交互方式、参数、频率）
+- 每条分配稳定 ID（`R-001` 起），并写具体细节（数据来源、控制逻辑、交互方式、参数、频率）与可验收标准
+- 说明来源（用户原话/扩展新增/AI 假设）和状态（confirmed/deferred/rejected）
 - 覆盖：数据采集、显示、控制逻辑、本地交互、通信、报警、数据与安全
 - 把扩展阶段用户勾选的新增项全部纳入相应分类
 
@@ -194,8 +205,8 @@ disable-model-invocation: false
 
 先问用户的实际情况（时间 / 技术 / 项目要求）——这在第一步的 D8 里通常已经拿到，没有就补问一次。然后输出结论表：
 
-| 功能 | 核心/加分 | 时间够吗 | 技术能做吗 | 去掉还能用吗 | 结论 |
-| --- | --- | --- | --- | --- | --- |
+| 需求 ID | 功能 | 核心/加分 | 时间够吗 | 技术能做吗 | 去掉还能用吗 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
 
 不要替用户拍板：给出评估和建议，由用户确认保留/舍弃。
 
@@ -205,10 +216,12 @@ disable-model-invocation: false
 
 1. 用 write 工具保存到**当前工作目录**，文件名 `[系统名称]需求功能清单.md`（如 `智能温控风扇系统需求功能清单.md`）
 2. 同名文件先问是否覆盖，或加日期后缀
-3. 文档结构：系统描述 → **需求扩展记录**（本次走了哪条分支、几轮、用户新增/跳过项）→ 核心功能 → 加分功能 → 被舍去的功能及理由 → 关键指标与未决项
+3. 文档结构：系统描述 → 假设/约束/非目标 → **需求扩展记录**（本次走了哪条分支、几轮、用户新增/跳过项）→ 核心功能（R-*）→ 加分功能（R-*）→ 被舍去的功能及理由 → 关键指标与未决项
 4. 文档末尾必须带固定提示：本清单由 AI 辅助生成、仅供参考，具体取舍与调整请结合自身时间、技术水平和项目要求自行决策
-5. 保存后告知文件路径 + 简要总结（几个核心功能、几个加分功能、下一步建议）
-6. **交接**：提示可把这份清单作为输入交给 `mcu-hardware-selection` 做硬件选型，再依次走功能拆解 → 电路搭建 → 模块编程
+5. 用 `assets/requirements-sidecar.template.json` 生成 `specs/requirements.json`，ID 与 Markdown 逐条一致；包含 acceptance criteria、assumptions、constraints、out_of_scope、open_questions
+6. 运行 `scripts/check_requirements.py --project-root .`，有错误先修正
+7. 保存后告知文件路径 + 简要总结（几个核心功能、几个加分功能、下一步建议）
+8. **交接**：提示可把这份清单作为输入交给 `mcu-hardware-selection` 做硬件选型，再依次走功能拆解 → 电路搭建 → 模块编程
 
 ## 提问执行规范（`ask_user_question`）
 
@@ -239,21 +252,26 @@ disable-model-invocation: false
 功能骨架确定后、收尾前，用 `references/mcu-resource-budget.md` 做一次**轻量粗查**，只给风险提示，不落具体引脚：
 
 - 粗算：模块数、模拟量路数、PWM 路数、UART 路数、I2C/SPI 设备数
-- 对照 F103C8T6：37 个 GPIO、2×12bit ADC（10 通道）、3×USART、2×I2C、2×SPI、4 个 16bit 定时器、64KB Flash / 20KB RAM
+- **需求阶段不预设平台**：用户没有指定主控时，只列“资源风险类别/待硬件选型确认”，不套 F103C8T6 或任何默认型号的数字
+- 只有用户已明确指定主控型号时，才按该型号的公开数据做粗查，并在结果里写明来源与“粗查/未核验”
 - 接近或超出上限：把"换主控 / 共用总线 / 砍模块 / 分时复用"做成一道选择题让用户选，而不是自己拍板
-- 风险提示 ≤3 条，写进文档的"关键指标与未决项"
+- 风险提示 ≤3 条，写进文档的"关键指标与未决项"和 `specs/requirements.json` 的 `open_questions`/`constraints`
 
 ## Resources
 
 ### references/
 - `expansion-question-bank.md`：D1～D8 澄清题库（题目/选项/推荐理由/默认值/追问触发规则）、**增值候选池（7 组）**、默认套餐——两条分支出题都从这里取
 - `prompt-templates.md`：功能清单生成、功能取舍评估、增值候选生成的提示词模板
-- `mcu-resource-budget.md`：F103C8T6 资源速查与"每个模块占多少引脚/外设"的粗算表
+- `mcu-resource-budget.md`：资源粗查方法（F103C8T6 只是明确标注的示例，不是默认平台）
 - `case-study-fan.md`：**详细需求分支**案例（先问是否扩展 → 增值候选 → 三步法清单）
 - `case-study-irrigation.md`：**模糊需求分支**案例（逐轮选择题 → 用户喊停 → 三步法清单）
 
 ### assets/
 - `feature-list-template.md`：需求功能清单输出模板（含需求扩展记录、关键指标、未决项）
+- `requirements-sidecar.template.json`：`specs/requirements.json` 机器可读模板
+
+### scripts/
+- `check_requirements.py`：校验需求 ID 唯一性、必填字段、验收标准、假设/约束/非目标/未决问题结构，并可检查 sidecar 与 Markdown ID 覆盖
 
 ## 注意事项
 

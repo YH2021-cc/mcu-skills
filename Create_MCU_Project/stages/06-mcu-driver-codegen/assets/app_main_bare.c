@@ -6,6 +6,9 @@
  */
 #include "board.h"
 #include "app.h"
+#ifdef APP_USE_GUI
+#include "ui_init.h"
+#endif
 
 int main(void)
 {
@@ -16,8 +19,20 @@ int main(void)
         }
     }
 
+#ifdef APP_USE_GUI
+    /* GUI 项目：bsp_board_init() 必须已经完成 lv_init、显示/输入 port 和 tick 注册. */
+    e = ui_init();
+    if (e != ERR_OK) {
+        for (;;) {
+        }
+    }
+#endif
+
     e = app_init();
     if (e != ERR_OK) {
+#ifdef APP_USE_GUI
+        ui_deinit();
+#endif
         for (;;) {
         }
     }

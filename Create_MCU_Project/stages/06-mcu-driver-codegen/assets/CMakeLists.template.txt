@@ -88,7 +88,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
 
 # UI 配置只有一份：ui/lv_conf.h；通过 include path ui 与 LV_CONF_INCLUDE_SIMPLE 提供。
 if(EXISTS ${PROJECT_ROOT}/ui/lv_conf.h)
-    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE LV_CONF_INCLUDE_SIMPLE)
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE LV_CONF_INCLUDE_SIMPLE APP_USE_GUI=1)
 endif()
 
 # 按底层库/MCU 填写：HAL 工程示例；标准库工程请替换为对应宏/宏定义

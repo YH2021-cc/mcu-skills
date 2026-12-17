@@ -42,6 +42,7 @@ Project/
 - `third_party` 与 `middleware/` 下核心平台库源码都不改；版本/来源/License 在约定书写清。
 - 没有使用的库不要加入构建；RTOS/网络/文件系统/LVGL 由前置选择决定。
 - UI 源码加入构建：`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c`、`ui/ui_kit/*.c`；LVGL 加入 `middleware/lvgl/src/**/*.c`；FreeRTOS/LwIP/FatFs 按各自 port 层和源文件加入；`lv_conf.h` 位于 `ui/`。
+- GUI 工程定义 `APP_USE_GUI=1`；启动顺序为 BSP/LVGL port → `ui_init()` → `app_init()`。
 - CMake 和 Keil 都必须包含 `-Wall -Wextra`（建议 `-Werror`），目标 0 警告。
 
 ## 3. DEBUG / RELEASE
@@ -135,7 +136,7 @@ endif()
 - [ ] 未把测试桩/PC 代码编进目标
 - [ ] UI 生成区 `ui/generated` 与手写区 `ui/custom` 已分开，构建包含 generated/custom/ui_kit
 - [ ] `ui/ui_kit/` 只含使用组件（含依赖），未使用组件未复制、未加入构建
-- [ ] LVGL 源码在 `middleware/lvgl/`，`lv_conf.h` 在 `ui/`
+- [ ] LVGL 源码在 `middleware/lvgl/`，`lv_conf.h` 在 `ui/`；GUI 工程有 `APP_USE_GUI=1` 且启动顺序正确
 - [ ] `third_party` 与 `middleware/` 下核心平台库的版本/来源/License 有记录
 - [ ] map 检查 Flash/RAM 预算
 - [ ] 没有混用 HAL/标准库

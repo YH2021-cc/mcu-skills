@@ -1,6 +1,6 @@
 # UI skill scripts
 
-两个脚本都只读取项目文件，不会改设计/代码；需要写文件时只写报告或 diff 图片。
+这些脚本只读取项目文件，不会改设计/代码；需要写文件时只写报告或 diff 图片。
 
 ## 环境
 
@@ -29,6 +29,16 @@ python scripts/check_ui_theme.py \
 - 输出 Markdown 颜色表，便于填入 `docs/ui/design-token-sync.md`
 
 退出码：`0` 通过，`1` 发现缺项/硬编码，`2` 文件或源码格式无法解析。
+
+## 检查 ui-spec
+
+```text
+python scripts/check_ui_spec.py \
+  --project-root . \
+  --kit-root ../mcu-driver-codegen/assets/ui_kit
+```
+
+检查 `docs/ui/ui-spec.json` 的屏幕/组件/事件/数据绑定结构、依赖闭包、`lvgl_version`/`kit_version` 对应关系，并核对 screen card 是否缺失；给出 `--kit-root` 时核对组件 `ui_comp_*.c/h` 是否存在。
 
 ## 对比截图基线
 
