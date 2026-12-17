@@ -64,5 +64,9 @@
 #include "ui_comp_breadcrumb.h"
 #include "ui_comp_pagination.h"
 #include "ui_comp_watermark.h"
+#include "ui_comp_notification.h"
+#include "ui_comp_popover.h"
+#include "ui_comp_popconfirm.h"
+#include "ui_comp_drawer.h"
 
 #endif /* UI_KIT_H */
