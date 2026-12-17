@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file    ui_comp_transfer.c
  * @brief   LVGL v8 穿梭框
  */
@@ -59,7 +59,6 @@ err_t ui_comp_transfer_init(ui_comp_transfer_t *p_transfer, lv_obj_t *p_parent,
                             const ui_comp_transfer_cfg_t *p_cfg)
 {
     uint32_t i;
-    lv_obj_t *p_buttons;
     ui_comp_checkbox_cfg_t checkbox_cfg = {0};
     ui_comp_button_cfg_t button_cfg = {0};
 
