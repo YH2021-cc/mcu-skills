@@ -41,6 +41,7 @@ Project/
 - `Core/` 启动/系统/中断；`Drivers/` 厂商库；`common/` 公共基础；`third_party/` 其他独立外部库；`ui/` UI 源码；`middleware/lvgl/`、`middleware/freertos/`、`middleware/lwip/`、`middleware/fatfs/` 等核心平台库上游源码。
 - `third_party` 与 `middleware/` 下核心平台库源码都不改；版本/来源/License 在约定书写清。
 - 没有使用的库不要加入构建；RTOS/网络/文件系统/LVGL 由前置选择决定。
+- **第三方库目录必须在下载后裁剪**：仅保留当前固件实际链接的源文件及其 include 头文件、LICENSE/README/版本标识；删除 examples/demos/tests/docs/未用平台/未用组件和未用源文件；生成 `docs/library-prune.json`，不得保留整库只靠构建排除。
 - UI 源码加入构建：`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c`、`ui/ui_kit/*.c`；LVGL 加入 `middleware/lvgl/src/**/*.c`；FreeRTOS/LwIP/FatFs 按各自 port 层和源文件加入；`lv_conf.h` 位于 `ui/`。
 - GUI 工程定义 `APP_USE_GUI=1`；启动顺序为 BSP/LVGL port → `ui_init()` → `app_init()`。
 - CMake 和 Keil 都必须包含 `-Wall -Wextra`（建议 `-Werror`），目标 0 警告。

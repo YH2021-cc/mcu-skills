@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "source": "build/release/<project>.map + ninja -C build/release -t deps",
+  "note": "Only files needed by the linked firmware and its headers are kept; attribution files are preserved.",
+  "libraries": [
+    {
+      "name": "<library_name>",
+      "version": "<version_or_tag>",
+      "path": "<middleware/library_or_third_party/library>",
+      "files_kept": [
+        "<path/to/used_file>",
+        "<path/to/LICENSE>"
+      ],
+      "files_kept_count": 2,
+      "files_removed_count": 0
+    }
+  ]
+}

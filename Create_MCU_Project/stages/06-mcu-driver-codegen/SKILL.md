@@ -50,6 +50,7 @@ disable-model-invocation: false
 ### 1.4 再问项目形态与库来源
 
 - **空项目**：HAL/标准库/RTOS/LVGL 等先从官方来源或本机获取；记录版本、来源、License；获取失败就让用户提供，并给出建议版本。不得伪造下载结果。
+- **第三方库必须裁剪（下载后立即执行）**：只保留当前工程实际编译/链接所需的源文件和头文件，以及 `LICENSE`/`README`/版本标识；删除 examples、demos、tests、docs、未用平台/架构/外设/组件源码、示例配置和 CI/IDE 工程文件。**不得保留完整库后只靠构建脚本排除。** 基于链接 map 的已用对象 + 编译器依赖收集保留文件，生成 `docs/library-prune.json`，用 `scripts/check_libraries.py --project-root .` 校验；“只保留使用到的文件”是交付条件，不是可选优化。只保留当前固件真正链接/包含的文件；如需回退，重新下载官方包，不在工程里留整库。
 - **CubeMX 或类似已有工程**：复用已有 `Core/`、`Drivers/`、`.ioc` 生成文件；不要让用户重做；FreeRTOS/LVGL 等由用户提供或确认来源。
 - 只修改生成范围，不覆盖 CubeMX 已生成且不属于本次范围的文件。
 
@@ -113,7 +114,7 @@ ProjectName/
 │   └── app_main.c
 ├── common/                 # 公共基础：err.h/err.c、纯类型；不依赖任何上层
 ├── middleware/             # 硬件无关可复用组件、适配与核心平台库源码
-│   ├── lvgl/               # LVGL 上游源码（不改；版本/License 可查）
+│   ├── lvgl/               # LVGL 上游源码（不改；按当前链接/包含依赖裁剪；保留版本/License）
 │   ├── freertos/           # FreeRTOS 上游源码（其他 RTOS 同理）
 │   ├── lwip/               # LwIP 上游源码
 │   ├── fatfs/              # FatFs 上游源码
@@ -139,7 +140,7 @@ ProjectName/
 │   └── bsp_irq.c/h
 ├── Drivers/                # 芯片厂商 HAL/CMSIS/启动支持（不修改）
 ├── Core/                   # CubeMX/启动基础：main、it、system
-├── third_party/            # 其他独立外部库源码（TinyUSB/mbedTLS 等；核心平台库放 middleware/）
+├── third_party/            # 其他独立外部库源码（TinyUSB/mbedTLS 等；核心平台库放 middleware/；同样按依赖裁剪）
 ├── ui/                     # UI 生成区、手写区、组件库与 UI 配置
 │   ├── generated/          # 生成区：不手改，可重新生成
 │   │   ├── ui_init.c/h
@@ -164,7 +165,7 @@ ProjectName/
 - `middleware/`：软定时器、超时管理、CRC、事件总线、发布订阅、队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 适配与配置，以及核心平台库 `middleware/lvgl/`、`middleware/freertos/`、`middleware/lwip/`、`middleware/fatfs/` 的上游源码；**硬件无关**。
 - `drivers/`：板外芯片/设备的读写协议与芯片时序；**不写具体引脚、不写业务判断**。
 - `bsp/`：GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、板级初始化、引脚映射、时钟树、NVIC、片内 Flash、板载 LED/按键/蜂鸣器；**不写设备语义、不写业务**。
-- `third_party/`：其他独立外部库上游源码（TinyUSB、mbedTLS、外部协议栈等；核心平台库放 `middleware/<name>/`），不修改，保留 LICENSE 与版本。
+- `third_party/`：其他独立外部库上游源码（TinyUSB、mbedTLS、外部协议栈等；核心平台库放 `middleware/<name>/`），不修改，保留 LICENSE 与版本；**只保留当前固件实际链接/包含的文件**。
 - `ui/generated/`：UI 生成区（`ui_init`、屏幕、事件、清单、资源），不手改、可重新生成；`ui/custom/` 是手写区，生成器不覆盖；`ui/ui_kit/` 是只含使用组件（含依赖）的裁剪组件库。
 - `ui/`：界面创建与更新、UI 素材/配置；只调 app 公开接口/消息，不直接读传感器/寄存器。
 - `Core/`：启动、系统、中断入口；`main` 只做最小初始化并进入 app。
@@ -320,7 +321,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 生成完成后按以下顺序自检：
 
-1. **分层与契约**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；`ui/ui_kit/` 只含 `ui-spec.json`/`ui_manifest.json` 中的使用组件（含依赖）与裁剪后的 `ui_kit.h`；运行 `assets/check_layers.cmd` 与 `scripts/check_codegen.py --project-root . --check-files`，并按 `references/18-module-boundaries.md` 检查模块边界。
+1. **分层与契约**：`app` 无 HAL/寄存器；`drivers` 无引脚/寄存器；`bsp` 无设备语义/业务；`middleware` 硬件无关；`common` 无上层依赖；`ui` 不越层；`ui/ui_kit/` 只含 `ui-spec.json`/`ui_manifest.json` 中的使用组件（含依赖）与裁剪后的 `ui_kit.h`；**第三方库只保留当前固件实际链接/包含的文件，`docs/library-prune.json` 存在且通过 `scripts/check_libraries.py --project-root .`**；运行 `assets/check_layers.cmd` 与 `scripts/check_codegen.py --project-root . --check-files`，并按 `references/18-module-boundaries.md` 检查模块边界。
 2. **资源**：BSP UART/I2C/SPI/DMA/ADC/PWM/TIM/EXTI 多实例 ID 映射完整；没有只支持单个实例的遗留接口。
 3. **错误与防御**：所有 `err_t` 调用都处理；指针/长度/容量检查；无 malloc/递归；无未初始化状态；ISR 安全。
 4. **状态机**：状态图/事件表/转移表齐全；无入口/出口立即切换；switch/default 策略与约定书一致；有默认安全态。
@@ -328,7 +329,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 6. **构建**：C 标准按约定书（默认 C99）；DEBUG/RELEASE 都能编译；0 警告；CMake/MDK 不混用；Keil 未确认版本时使用 README 而不是伪造 `.uvprojx`；源文件/启动/链接/宏/include 完整；GUI 项目定义 `APP_USE_GUI=1` 且启动顺序为 BSP/LVGL port → `ui_init` → `app_init`。
 7. **测试**：host 测试（启用时）覆盖状态机历史/路径；Fake/Mock 未编进固件；输出 `docs/memory-budget.md` 或用模板记录 map 预算。
 8. **审查**：用 `references/10-code-review.md` 和 `references/11-defensive-programming.md` 过一遍，列出未满足项。
-9. **报告**：列出生成文件树、`docs/codegen-plan.json` 的模块→文件→引脚/库映射、库版本/来源/License、构建命令、测试结果、未验证的硬件假设。
+9. **报告**：列出生成文件树、`docs/codegen-plan.json` 的模块→文件→引脚/库映射、库版本/来源/License、第三方库裁剪清单 `docs/library-prune.json`（保留/移除数量）、构建命令、测试结果、未验证的硬件假设。
 
 ## 10. 参考文件
 
@@ -371,6 +372,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - `assets/ui_custom_template.h/.c`：`ui/custom/ui_custom.c/h` 手写扩展模板
 - `assets/ui_manifest_template.json`：`ui/generated/ui_manifest.json` 屏幕/对象/事件/资源清单模板
 - `assets/codegen-plan.template.json`：`docs/codegen-plan.json` 模块→文件→引脚/库映射计划模板
+- `assets/library-prune.template.json`：`docs/library-prune.json` 第三方库保留文件清单模板
 - `assets/ui_kit/v8/`：LVGL 8.x 独立组件库（主题、按钮、卡片、状态栏、读数、弹窗、开关、滑块、进度、复选、圆弧、加载、文本、下拉、列表、状态灯、滚轮、数值输入、表格、折线图、键盘、导航栏、Toast、空状态、错误状态、徽标、横幅、提示、分段选择、步进；生成时只复制使用组件）
 - `assets/ui_kit/v9/`：LVGL 9.x 独立组件库（同上；API/内部实现按 v9 独立；不与 v8 混用；生成时只复制使用组件）
 - `assets/test_template.c`、`assets/fake_bsp.h/.c`、`assets/run_host_tests.ps1`/`.cmd`：host 测试与 Fake BSP 模板/运行脚本
@@ -383,6 +385,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 
 ### scripts
 - `scripts/check_codegen.py`：校验 `docs/codegen-plan.json`；带 `--check-files` 时校验输入 sidecar、UI 组件子集、`ui_kit.h` 裁剪和 `ui_init` 文件
+- `scripts/check_libraries.py`：按 `docs/library-prune.json` 逐文件核对第三方库目录，拒绝未声明的文件或缺失的保留文件
 
 ## 11. 生成后的回复格式
 

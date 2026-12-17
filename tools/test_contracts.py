@@ -131,6 +131,7 @@ def make_fixture(root: Path) -> None:
         "libraries": [{
             "name": "lvgl", "version": "9.6.0", "path": "middleware/lvgl",
             "source": "test fixture", "license": "MIT",
+            "prune_manifest": "docs/library-prune.json",
         }],
         "modules": [{
             "module_id": "M-001", "requirement_ids": ["R-001"],
@@ -150,6 +151,16 @@ def make_fixture(root: Path) -> None:
     (root / "test-system功能拆解文档.md").write_text("# test\nM-001\n", encoding="utf-8")
     (root / "test-system硬件搭建文档.md").write_text("# test\nPA-001\n", encoding="utf-8")
     (root / "docs/ui/screens/home.md").write_text("# home\n", encoding="utf-8")
+    (root / "middleware/lvgl").mkdir(parents=True, exist_ok=True)
+    (root / "middleware/lvgl/lvgl.h").write_text("/* fixture */\n", encoding="utf-8")
+    write_json(root / "docs/library-prune.json", {
+        "schema_version": 1,
+        "libraries": [{
+            "name": "lvgl", "version": "9.6.0", "path": "middleware/lvgl",
+            "files_kept": ["middleware/lvgl/lvgl.h"],
+            "files_kept_count": 1, "files_removed_count": 0,
+        }],
+    })
 
     write_json(root / "ui/generated/ui_manifest.json", {
         "schema_version": 1, "lvgl_version": "9.6.0", "kit_version": "v9",

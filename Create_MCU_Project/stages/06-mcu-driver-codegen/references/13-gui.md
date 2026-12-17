@@ -139,7 +139,7 @@ void ui_custom_deinit(void);
 
 ## 4. LVGL 源码与构建
 
-- `middleware/lvgl/`：LVGL 上游源码，保留版本、来源、License，不修改。
+- `middleware/lvgl/`：LVGL 上游源码，保留版本、来源、License，不修改；**按当前固件实际链接对象和 include 依赖裁剪，删除 examples/demos/tests/docs/未用平台/未用绘图后端/未用源文件，只保留使用到的文件 + 许可证/README/版本标识**。裁剪后生成/更新 `docs/library-prune.json`，运行 `scripts/check_libraries.py --project-root .`。
 - `ui/lv_conf.h`：唯一配置；`LV_CONF_INCLUDE_SIMPLE` 或对应 include 路径按工程配置。
 - `ui/ui_kit/`：所选 v8/v9 的**使用子集**；只复制 `ui_theme.*`、实际使用（含依赖）的 `ui_comp_*.c/h`，再生成裁剪后的 `ui_kit.h`。不得整库复制。
 - `middleware/lvgl/` 适配/port 代码放 `bsp/`、`middleware/` 或独立 port 文件；不要把 port 代码写进上游源码。

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -47,6 +48,25 @@ def main() -> int:
         result = subprocess.run(cmd)
         if result.returncode != 0:
             failures += 1
+
+    codegen_plan_path = root / "docs/codegen-plan.json"
+    if codegen_plan_path.exists():
+        try:
+            plan = json.loads(codegen_plan_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: cannot parse {codegen_plan_path}: {exc}")
+            failures += 1
+            plan = {}
+        if isinstance(plan, dict) and plan.get("libraries"):
+            script_path = skill_root / "stages" / "06-mcu-driver-codegen" / "scripts" / "check_libraries.py"
+            print("== 06-mcu-driver-codegen (third-party prune) ==")
+            if not script_path.exists():
+                print(f"FAIL: missing validator {script_path}")
+                failures += 1
+            else:
+                result = subprocess.run([sys.executable, str(script_path), "--project-root", str(root)])
+                if result.returncode != 0:
+                    failures += 1
 
     if failures:
         print(f"FAIL: {failures} stage(s) failed")

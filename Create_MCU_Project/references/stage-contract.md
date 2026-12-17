@@ -22,7 +22,7 @@
 | ③ | `specs/modules.json` |
 | ④（GUI） | `docs/ui/ui-spec.json` |
 | ⑤ | `specs/pinmap.json` |
-| ⑥ | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json` |
+| ⑥ | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json`、`docs/library-prune.json`（有第三方库时） |
 
 - 平台必须由用户选择或指定；`specs/bom.json.platform` 必须 `selection_source: "user"`、`confirmed: true`；缺失或未确认时不得进入拆解/搭建/代码。
 - 稳定 ID 规则与校验顺序见 `sidecar-contracts.md`；ID 不复用，废弃项保留状态。
@@ -110,6 +110,7 @@
 - `Assets`：模板/边界检查/测试脚本与 memory budget 结果
 - 工程约定书、库版本/来源、自检报告
 - `docs/codegen-plan.json`：M-*→文件/引脚/需求映射、库、构建配置、UI 组件子集
+- 第三方库：只保留当前固件实际链接/包含的文件；删除 examples/demos/tests/docs/未用平台/未用源文件；`docs/library-prune.json` 记录保留清单
 - GUI：`ui/generated/ui_manifest.json`、裁剪后的 `ui/ui_kit/`、`APP_USE_GUI=1` 启动顺序
 
 ## 三、交接摘要格式

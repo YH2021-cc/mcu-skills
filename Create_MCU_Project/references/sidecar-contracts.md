@@ -10,6 +10,7 @@
 | ④ UI 设计 | `<系统>UI设计文档.md`、`docs/ui/` | `docs/ui/ui-spec.json` | `stages/04-mcu-lvgl-ui-design/scripts/check_ui_spec.py` |
 | ⑤ 搭建 | `<系统>硬件搭建文档.md` | `specs/pinmap.json` | `stages/05-mcu-hardware-building/scripts/check_pinmap.py` |
 | ⑥ 代码 | 工程源码、`api`/构建配置 | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json` | `stages/06-mcu-driver-codegen/scripts/check_codegen.py` |
+| ⑥ 第三方库裁剪 | 库保留/移除说明 | `docs/library-prune.json` | `stages/06-mcu-driver-codegen/scripts/check_libraries.py` |
 
 ## 稳定 ID
 
@@ -41,6 +42,7 @@ check_requirements.py
   → check_ui_spec.py        （仅 GUI）
   → check_pinmap.py
   → check_codegen.py        （生成计划后校验计划；生成代码后加 --check-files）
+  → check_libraries.py      （存在第三方库时校验裁剪清单与目录完全一致）
 ```
 
 总编排可运行 `scripts/validate_project.py --project-root .` 一次执行全部存在阶段。

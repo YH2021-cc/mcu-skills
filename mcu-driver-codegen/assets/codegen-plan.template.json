@@ -14,7 +14,8 @@
       "version": "<version>",
       "path": "middleware/lvgl",
       "source": "<url_or_package>",
-      "license": "<license>"
+      "license": "<license>",
+      "prune_manifest": "docs/library-prune.json"
     }
   ],
   "modules": [

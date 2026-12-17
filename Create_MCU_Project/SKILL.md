@@ -101,7 +101,7 @@ Create_MCU_Project/
 | ③ 功能拆解 | `stages/03-mcu-functional-decomposition/SKILL.md` | 需求清单 + 选型清单 | `<系统>功能拆解文档.md` | `specs/modules.json` | 模块映射表、模块 ID/seq |
 | ④ UI 设计 | `stages/04-mcu-lvgl-ui-design/SKILL.md` | 需求清单 + 选型清单 + 拆解文档 | `<系统>UI设计文档.md` + `docs/ui/`（仅 GUI；含组件使用清单） | `docs/ui/ui-spec.json` | 显示/输入约束、屏幕流程、风格方向、屏幕规格、LVGL 版本、组件使用清单 |
 | ⑤ 硬件搭建 | `stages/05-mcu-hardware-building/SKILL.md` | 选型清单（必需）+ 拆解文档（推荐）+ UI 接口需求（GUI 项目） | `<系统>硬件搭建文档.md`（含引脚核验记录） | `specs/pinmap.json` | 引脚库存表、引脚表、引脚核验状态、冲突结论 |
-| ⑥ 代码生成 | `stages/06-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 + UI设计文档 + sidecar | `ui/`（generated/custom + ui_kit）、`app/`/`common/`/`middleware/`/`drivers/`/`bsp/`/`third_party/`、`Core/`/`Drivers/`/`Project/`、工程配置 | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json` | 工程约定书、DEBUG/RELEASE、C 标准、库版本/来源、UI 来源 |
+| ⑥ 代码生成 | `stages/06-mcu-driver-codegen/SKILL.md` | 拆解文档 + 搭建文档 + 选型清单 + UI设计文档 + sidecar | `ui/`（generated/custom + ui_kit）、`app/`/`common/`/`middleware/`/`drivers/`/`bsp/`/`third_party/`、`Core/`/`Drivers/`/`Project/`、工程配置 | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json`、`docs/library-prune.json`（有第三方库时） | 工程约定书、DEBUG/RELEASE、C 标准、库版本/来源、UI 来源、第三方库裁剪 |
 
 详细字段与交接规则见 `references/stage-contract.md`。
 
@@ -149,7 +149,7 @@ Create_MCU_Project/
 1. 读 `stages/06-mcu-driver-codegen/SKILL.md`
 2. 把拆解文档 + 搭建文档 + 选型清单 + UI设计文档（GUI 项目，含组件使用清单）及 `specs/`/`docs/ui/ui-spec.json` sidecar 路径交给它
 3. 按它的流程先问：裸机/RTOS（LTS 版本）→ HAL/标准库 → 空项目/CubeMX → CMake/ARM-MDK；同时确认 C 标准、Keil 工程策略、switch 策略；GUI/LVGL 主版本（8.x/9.x）和 UI 来源优先复用 UI 设计文档，不重复问；若仍未选择版本，生成前必须让用户选，不能默认
-4. 产出 `app/`、`common/`、`middleware/`（含 LVGL/FreeRTOS/LwIP/FatFs 等核心平台库）、`drivers/`、`bsp/`、`third_party/`、`ui/`（generated/custom + ui_kit）、`Core/`、`Drivers/`、`Project/` 与工程配置
+4. 产出 `app/`、`common/`、`middleware/`（含 LVGL/FreeRTOS/LwIP/FatFs 等核心平台库）、`drivers/`、`bsp/`、`third_party/`、`ui/`（generated/custom + ui_kit）、`Core/`、`Drivers/`、`Project/` 与工程配置；第三方库下载后按实际链接/包含依赖裁剪，只保留使用到的源码/头文件和 LICENSE/README/版本标识，删除其余文件，写 `docs/library-prune.json` 并通过 `check_libraries.py`
 5. 更新 runbook
 
 ### 第 7 步：总检与交付
@@ -162,6 +162,7 @@ Create_MCU_Project/
 □ UI 组件使用清单与 `ui-spec.json`、`ui_manifest.json` 一致，且无未使用组件
 □ 代码模块与拆解模块 ID/seq 对应
 □ 代码引脚与 pinmap 的 PA-* 逐条一致
+□ 第三方库只保留当前固件实际链接/包含的文件；`docs/library-prune.json` 与目录完全一致且校验通过
 □ 构建/RTOS/GUI 与约定书一致
 □ 所有 sidecar 通过校验脚本，无 ID 断链
 ```

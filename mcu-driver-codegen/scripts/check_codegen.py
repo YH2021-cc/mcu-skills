@@ -56,9 +56,12 @@ def main() -> int:
             if not isinstance(lib, dict):
                 errors.append(f"libraries[{i}] must be an object")
                 continue
-            for key in ("name", "version", "path", "source", "license"):
+            for key in ("name", "version", "path", "source", "license", "prune_manifest"):
                 if not nonempty(lib.get(key)):
                     errors.append(f"libraries[{i}].{key} must be non-empty")
+            if args.check_files and nonempty(lib.get("prune_manifest")):
+                if not (root / str(lib["prune_manifest"])).exists():
+                    errors.append(f"missing library prune manifest: {lib['prune_manifest']}")
 
     modules = plan.get("modules", [])
     if not isinstance(modules, list) or not modules:

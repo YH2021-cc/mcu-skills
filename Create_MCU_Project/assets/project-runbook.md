@@ -41,6 +41,7 @@
 | ④（GUI） | ui-spec | `docs/ui/ui-spec.json` | | |
 | ⑤ | pinmap | `specs/pinmap.json` | | |
 | ⑥ | codegen-plan/ui_manifest | `docs/codegen-plan.json`、`ui/generated/ui_manifest.json` | | |
+| ⑥ | library-prune（有第三方库时） | `docs/library-prune.json` | | |
 
 ## 关键决策记录
 
@@ -71,5 +72,6 @@
 - [ ] 拆解模块与 BOM 对应
 - [ ] 代码模块与拆解模块 ID/seq 对应
 - [ ] 代码引脚与 pinmap 的 PA-* 一致
+- [ ] 第三方库只保留实际链接/包含文件，`docs/library-prune.json` 校验通过
 - [ ] 构建/RTOS/GUI 与约定书一致
 - [ ] 所有 sidecar 通过校验器，`python scripts/validate_project.py --project-root .` 通过
