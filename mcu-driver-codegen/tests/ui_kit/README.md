@@ -12,9 +12,10 @@
 - 状态/反馈：toast、loading、empty、error、badge、banner、tooltip
 - 表单：segmented、stepper
 - Element Plus 映射组件：基础/表单/数据/导航/反馈/其他；由 `host_ep_extra.inc` 统一初始化并销毁
+- Element Plus 事件/回调：v8、v9 各 25 项，由 `host_ep_events.inc` 通过 LVGL 事件发送验证
 - 运行期深/浅主题切换
 
-这是 smoke test：验证所有组件能编译、初始化、基本操作和主题切换；不替代目标板验证或完整交互测试。
+这是 host smoke + 事件/回调测试：验证所有组件能编译、初始化、基本操作、主题切换和关键回调；不替代目标板验证或完整交互测试。
 
 ## 运行
 
@@ -41,6 +42,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run_host_test.ps1 `
 
 也可手工按脚本里的 `gcc` 参数编译；测试源本身不依赖具体工程。
 
+## 板级测试
+
+v8 的交互测试页位于 `board_v8/`（6 页，覆盖 53 个 Element Plus 映射组件和 form_item 辅助组件），接入方式和 320×480 / NT35310 / XPT2046 板级验证记录见该目录 README。板级源码不参与 host 脚本构建。
 ## 说明
 
 - host 字体使用 Montserrat；生产字体由项目裁剪。

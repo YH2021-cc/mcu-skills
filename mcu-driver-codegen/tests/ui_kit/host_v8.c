@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "ui_kit.h"
 #include "host_ep_extra.inc"
+#include "host_ep_events.inc"
 
 #define HOR_RES 320
 #define VER_RES 240
@@ -264,6 +265,9 @@ int main(void)
     }
     if (host_ep_extra_test(p_root) != 0) {
         return 4;
+    }
+    if (host_ep_events_test(p_root) != 0) {
+        return 5;
     }
     CHECK(ui_theme_set_mode(UI_THEME_LIGHT));
     CHECK(ui_theme_set_mode(UI_THEME_DARK));
