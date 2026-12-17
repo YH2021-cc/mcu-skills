@@ -109,8 +109,11 @@ ProjectName/
 │   ├── app.h
 │   └── app_main.c
 ├── common/                 # 公共基础：err.h/err.c、纯类型；不依赖任何上层
-├── middleware/             # 硬件无关可复用组件、适配与 LVGL 源码
+├── middleware/             # 硬件无关可复用组件、适配与核心平台库源码
 │   ├── lvgl/               # LVGL 上游源码（不改；版本/License 可查）
+│   ├── freertos/           # FreeRTOS 上游源码（其他 RTOS 同理）
+│   ├── lwip/               # LwIP 上游源码
+│   ├── fatfs/              # FatFs 上游源码
 │   └── ...
 ├── drivers/                # 板外芯片驱动（DHT11、SHT30、W25Q64…）
 ├── bsp/                    # 片上资源与板级资源
@@ -133,7 +136,7 @@ ProjectName/
 │   └── bsp_irq.c/h
 ├── Drivers/                # 芯片厂商 HAL/CMSIS/启动支持（不修改）
 ├── Core/                   # CubeMX/启动基础：main、it、system
-├── third_party/            # 其他外部库源码：FreeRTOS/LwIP/FatFs 等（LVGL 放 middleware/lvgl）
+├── third_party/            # 其他独立外部库源码（TinyUSB/mbedTLS 等；核心平台库放 middleware/）
 ├── ui/                     # UI 生成区、手写区、组件库与 UI 配置
 │   ├── generated/          # 生成区：不手改，可重新生成
 │   │   ├── ui_init.c/h
@@ -155,10 +158,10 @@ ProjectName/
 
 - `app/`：业务任务、命令处理、业务流程、控制策略、状态管理、模式切换、联动；不碰 HAL/CubeMX/寄存器、不关心 UART 实例/SPI 引脚/芯片时序。
 - `common/`：不含任何业务/硬件依赖的公共基础：`err.h/err.c`、纯类型、编译期辅助；任何层都可以包含它，它不能反向包含任何层。
-- `middleware/`：软定时器、超时管理、CRC、事件总线、发布订阅、队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 的适配与配置，以及 `middleware/lvgl/` 的 LVGL 上游源码；**硬件无关**。
+- `middleware/`：软定时器、超时管理、CRC、事件总线、发布订阅、队列封装、日志、参数存储、Shell、协议栈胶水、RTOS/LVGL 适配与配置，以及核心平台库 `middleware/lvgl/`、`middleware/freertos/`、`middleware/lwip/`、`middleware/fatfs/` 的上游源码；**硬件无关**。
 - `drivers/`：板外芯片/设备的读写协议与芯片时序；**不写具体引脚、不写业务判断**。
 - `bsp/`：GPIO、UART、SPI、I2C、ADC、PWM、定时器、外部中断、DMA、板级初始化、引脚映射、时钟树、NVIC、片内 Flash、板载 LED/按键/蜂鸣器；**不写设备语义、不写业务**。
-- `third_party/`：其他外部库上游源码（FreeRTOS/LwIP/FatFs 等；LVGL 放 `middleware/lvgl/`），不修改，保留 LICENSE 与版本。
+- `third_party/`：其他独立外部库上游源码（TinyUSB、mbedTLS、外部协议栈等；核心平台库放 `middleware/<name>/`），不修改，保留 LICENSE 与版本。
 - `ui/generated/`：UI 生成区（`ui_init`、屏幕、事件、清单、资源），不手改、可重新生成；`ui/custom/` 是手写区，生成器不覆盖；`ui/ui_kit/` 是组件库。
 - `ui/`：界面创建与更新、UI 素材/配置；只调 app 公开接口/消息，不直接读传感器/寄存器。
 - `Core/`：启动、系统、中断入口；`main` 只做最小初始化并进入 app。
@@ -233,7 +236,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 ## 6. middleware / third_party / app / ui
 
 - `middleware/`：自己写的通用能力与第三方适配/配置，并包含 `middleware/lvgl/` 的 LVGL 上游源码；硬件无关。可包含 CRC、环形缓冲、软定时器、事件总线、日志、Shell、参数存储等；`err` 放 `common/`。事件总线规则见 `references/17-event-bus.md`。
-- `third_party/`：外部库源码（FreeRTOS、LwIP、FatFs 等；LVGL 放 `middleware/lvgl/`），**不改上游**；记录版本/来源/License；升级整包替换。规则见 `references/16-third-party.md`。
+- `third_party/`：其他独立外部库源码（TinyUSB、mbedTLS、外部协议栈等）；LVGL、FreeRTOS、LwIP、FatFs 等核心平台库放 `middleware/<name>/`。两者都**不改上游**；记录版本/来源/License；升级整包替换。规则见 `references/16-third-party.md`。
 - `app/`：只实现产品要做什么；任务编排、命令、业务流程、控制策略、状态管理。不得直接操作 HAL/CubeMX/寄存器。
 - `ui/`：采用 `ui/generated/` + `ui/custom/` 的 GUI Guider 风格结构；生成区不手改，手写区由 custom 保存；`ui_kit/` 和 `lv_conf.h` 在 `ui/`；UI 只调用 app 对外接口/消息，不直接访问传感器、GPIO、DMA。
 - `main`：只做最小系统/板级初始化 + app 入口；是否 RTOS 由前置问题决定。
@@ -304,7 +307,7 @@ err_t bsp_uart_transmit(bsp_uart_id_t id, const uint8_t *p_data,
 - C 标准默认 C99；C11 必须经约定书确认工具链/工程支持，不默认使用 `_Static_assert`/`_Alignas`。
 - ARM-MDK：确认 Keil/DFP/器件包版本才生成 `.uvprojx`；否则生成 `Project/MDK-ARM/README.md`（`assets/keil-setup-template.md`），不伪造工程。
 - 源文件、启动文件、链接脚本、芯片库、include 路径、宏定义必须完整；CMake 和 MDK 不能同时存在。
-- FreeRTOS/LwIP/FatFs 等其他外部库放 `third_party/`；LVGL 源码放 `middleware/lvgl/`；`ui/lv_conf.h` 作为 UI 配置。
+- 核心平台库 LVGL/FreeRTOS/LwIP/FatFs 等放 `middleware/<name>/`；其他独立外部库放 `third_party/`；`ui/lv_conf.h` 作为 UI 配置。
 - 生成后编译：`-Wall -Wextra`，目标 **0 警告**；建议 `-Werror`。看 map 评估 Flash/RAM。
 - 必须有代码审查和防御式编程自检；没有编译/板级实测证据，不能声称“已在硬件验证”。
 

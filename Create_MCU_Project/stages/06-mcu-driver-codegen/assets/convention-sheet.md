@@ -47,10 +47,10 @@
 | --- | --- | --- |
 | app | ... | 业务状态机/任务/服务 |
 | common | ... | 公共错误码/纯类型（无上层依赖） |
-| middleware | ... | 硬件无关能力/适配；`lvgl/` 放 LVGL 源码（版本） |
+| middleware | ... | 硬件无关能力/适配；核心平台库 `lvgl/`、`freertos/`、`lwip/`、`fatfs/`（版本） |
 | drivers | ... | 板外芯片 |
 | bsp | ... | GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash |
-| third_party | ... | FreeRTOS/LwIP/FatFs 等（LVGL 不在 third_party） |
+| third_party | ... | TinyUSB/mbedTLS 等其他独立库（核心平台库不在 third_party） |
 | ui | ... | `generated/` + `custom/`、ui_kit、资源、`lv_conf.h` |
 
 ## 五、错误码/命名/注释
@@ -74,7 +74,7 @@
 - C 标准：C99/C11；Keil/DFP 版本是否足以生成 `.uvprojx`
 - DEBUG/RELEASE 两套；CMakePresets 或 Keil 两套 target
 - vendor 库/启动/链接来源；common/err 来源
-- third_party 与 middleware/lvgl 版本/来源/License；UI generated/custom 规则；事件总线/模块边界规则
+- third_party 与 middleware 核心平台库版本/来源/License；UI generated/custom 规则；事件总线/模块边界规则
 - CMake/Keil include paths、宏、源文件分组
 - 是否输出 `docs/memory-budget.md` 与 map 检查结果
 

@@ -55,7 +55,7 @@
 - **drivers**：板外芯片协议/时序；只通过 BSP 资源 ID 访问硬件；不含引脚。
 - **bsp**：MCU 片上/板级资源；不写设备协议/业务状态机。
 - **ui**：`generated/` 生成区 + `custom/` 手写区 + `ui_kit/`；只调 app 公开接口/事件，不读硬件。
-- **third_party**：其他上游源码；不修改；适配放 middleware；LVGL 例外放 `middleware/lvgl/`。
+- **third_party**：其他独立上游源码；不修改；适配放 middleware；核心平台库（LVGL/FreeRTOS/LwIP/FatFs 等）放 `middleware/<name>/`。
 
 ## 5. 常见越界/坏味道
 
@@ -95,5 +95,5 @@
 - [ ] 依赖方向正确；没有跨层访问内部实现
 - [ ] 模块可替换/可做 host 测试
 - [ ] 改动内部实现不需要大量改上层
-- [ ] 层边界与 `common`/`third_party` 规则一致；LVGL 在 `middleware/lvgl/`；UI 为 generated/custom 结构
+- [ ] 层边界与 `common`/`third_party` 规则一致；核心平台库在 `middleware/<name>/`；UI 为 generated/custom 结构
 - [ ] 变更影响/所有权/并发/错误码已写清

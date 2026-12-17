@@ -29,10 +29,10 @@
 - `Drivers`：`Drivers/`（厂商库）
 - `common`：`common/*.c`
 - `app`：`app/*.c`
-- `middleware`：`middleware/*.c`（含 `middleware/lvgl/src/**/*.c` 的 LVGL 源码）
+- `middleware`：`middleware/*.c`（含 `middleware/lvgl/src/**/*.c`、`middleware/freertos/...`、`middleware/lwip/...`、`middleware/fatfs/...` 等核心平台库源码；RTOS/网络/文件系统的 port 层按工程需要加入）
 - `drivers`：`drivers/**/*.c`
 - `bsp`：`bsp/**/*.c`
-- `third_party`：按已选 RTOS/LwIP 等加入（LVGL 不在此）
+- `third_party`：按已选 TinyUSB/mbedTLS/其他独立库加入（核心平台库不在此）
 - `ui/generated`：`ui/generated/*.c`（`ui_init`、`ui_events`、`ui_widgets`）
 - `ui/generated/ui_screens`：`ui/generated/ui_screens/*.c`（一屏一文件）
 - `ui/custom`：`ui/custom/*.c`（用户手写，生成器不覆盖）
@@ -47,15 +47,16 @@
 - `drivers`（以及各设备子目录）
 - `bsp`
 - `bsp/board`
-- `third_party`（RTOS/LwIP/FatFs 等，按需要）
+- `third_party`（TinyUSB/mbedTLS/其他独立库，按需要）
 - `ui`（需要 GUI 时；这里有唯一一份 `lv_conf.h`）
 - `ui/generated`
 - `ui/generated/ui_screens`
 - `ui/custom`
 - `ui/ui_kit`（使用组件库时）
 - `middleware/lvgl`、`middleware/lvgl/src`、`middleware/lvgl/include`（LVGL 源码在此；按版本确认公开 include 目录）
+- `middleware/freertos/include` 及对应 port 目录、`middleware/lwip/src/include`、`middleware/fatfs`（按需要）
 - `Drivers/...` 厂商库 include
-- FreeRTOS 等 include（按需要）
+- `third_party/<name>/...` 其他独立库 include（按需要）
 
 ## 5. 宏定义
 

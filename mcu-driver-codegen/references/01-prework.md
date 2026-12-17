@@ -14,7 +14,7 @@
   - 版本必须以官方发布页/本地安装为准；不要凭空编造版本号。
   - 可参考的 LTS 例子：FreeRTOS 10.5.1 LTS、Zephyr 3.7.0 LTS（生成前重新确认官方当前 LTS，不要默认最新非 LTS）。
   - 只接受 LTS；用户选择非 LTS 时提示并要求更换为 LTS。
-  - 记录：RTOS 名称、LTS 版本、来源/License、配置位置（通常 `third_party/<rtos>/` + `middleware/rtos/` 适配）。
+  - 记录：RTOS 名称、LTS 版本、来源/License、配置位置（通常 `middleware/<rtos>/` + `middleware/rtos/` 适配）。
 
 ### DEBUG 与 RELEASE
 
@@ -65,7 +65,7 @@ HAL/标准库、RTOS、LVGL 等先从官方来源或本机获取：
 
 1. 优先使用本机已安装的官方包/工程模板；
 2. 其次从官方发布渠道获取；
-3. 记录：库名、版本、来源 URL/包名、License、存放目录（LVGL 放 `middleware/lvgl/`，其他外部库放 `third_party/`，厂商库放 `Drivers/`）；
+3. 记录：库名、版本、来源 URL/包名、License、存放目录（LVGL/FreeRTOS/LwIP/FatFs 等核心平台库放 `middleware/<name>/`，其他外部库放 `third_party/`，厂商库放 `Drivers/`）；
 4. 获取失败或网络不可用：告诉用户失败原因，让用户提供压缩包/路径，并给出建议版本；
 5. **不得伪造“已下载/已安装”**，也不得生成无法编译的假库。
 

@@ -4,7 +4,7 @@
 
 ## 1. 集成原则
 
-- RTOS 源码放 `third_party/<rtos>/`；不修改上游；记录版本/来源/License。
+- RTOS 源码放 `middleware/<rtos>/`；不修改上游；记录版本/来源/License。
 - 配置和适配放 `middleware/rtos/`（不写硬件寄存器；不依赖 app/drivers）。
 - BSP 负责时钟、SysTick/RTOS tick 源、中断优先级、DMA、串口等底层资源；不把 `xTaskCreate` 等 RTOS 调用写进 BSP。
 - `main`：系统/板级初始化 → RTOS 初始化 → 创建任务/队列 → 启动调度器。
@@ -48,7 +48,7 @@
 ## 6. 自检
 
 - [ ] RTOS 名称/LTS 版本已确认并记录
-- [ ] 源码在 third_party，配置/适配在 middleware，未改上游
+- [ ] 源码在 `middleware/<rtos>/`，配置/适配在 middleware，未改上游
 - [ ] `main` 初始化顺序正确；任务/队列创建失败有处理
 - [ ] 外设/共享缓冲有唯一所有者；ISR 只投递
 - [ ] 所有等待有超时；无忙等/无 ISR 阻塞

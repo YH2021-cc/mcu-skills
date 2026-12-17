@@ -11,7 +11,7 @@
 - UI 只调用 app 对外接口/消息；不读取传感器、GPIO、DMA、寄存器，不调用 BSP 硬件接口。
 - UI 不写业务规则、协议、存储逻辑。
 - 用户选择 LVGL 8.x 后只使用 `assets/ui_kit/v8/`；选择 9.x 后只使用 `assets/ui_kit/v9/`。两套独立，不互相 include、不用同一份 `#if` 双版本。
-- LVGL 源码统一放 `middleware/lvgl/`，不修改上游，不放进 `ui/`；`third_party/` 放其他外部库（如 FreeRTOS、LwIP、FatFs）。
+- LVGL 源码统一放 `middleware/lvgl/`，不修改上游，不放进 `ui/`；核心平台库（FreeRTOS、LwIP、FatFs、LVGL）都放 `middleware/<name>/`，`third_party/` 放其他独立库。
 
 ## 1. 目录：GUI Guider 风格 generated/ + custom/
 

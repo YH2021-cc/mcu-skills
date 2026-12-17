@@ -30,7 +30,7 @@ Project/
 
 - `Project/CMake/` 不存在。
 - 工程中建 DEBUG/RELEASE 两个 target（或至少两套配置），两套都可构建。
-- 分组：`app`、`common`、`middleware`（含 `middleware/lvgl` 的 LVGL 源）、`drivers`、`bsp`、`third_party`（其他外部库）、`ui/generated`、`ui/generated/ui_screens`、`ui/custom`、`ui/ui_kit`、`Drivers`、`Core`、`Application`（启动）。
+- 分组：`app`、`common`、`middleware`（含 `middleware/lvgl`、`middleware/freertos`、`middleware/lwip`、`middleware/fatfs` 等核心平台库源）、`drivers`、`bsp`、`third_party`（其他独立外部库）、`ui/generated`、`ui/generated/ui_screens`、`ui/custom`、`ui/ui_kit`、`Drivers`、`Core`、`Application`（启动）。
 - Include paths 覆盖所有层与 `ui/lv_conf.h` 所在目录。
 - **不能确认 Keil 版本/DFP 时不得伪造 `.uvprojx`**：生成 `Project/MDK-ARM/README.md`，写清分组、文件、include、宏、启动文件、链接脚本、DEBUG/RELEASE target 和下载设置；由用户在 Keil 中建立工程。已有 Keil 工程优先复用。
 - 模板：`assets/keil-setup-template.md`（README 形式）和 `assets/CMakePresets.template.json`。
@@ -38,10 +38,10 @@ Project/
 ## 2. 源文件与库
 
 - 显式列出源文件或按目录收集；不要把测试/PC 桩打进目标固件。
-- `Core/` 启动/系统/中断；`Drivers/` 厂商库；`common/` 公共基础；`third_party/` 其他外部库；`ui/` UI 源码；`middleware/lvgl/` LVGL 上游源码。
-- `third_party` 与 `middleware/lvgl/` 源码都不改；版本/来源/License 在约定书写清。
-- 没有使用的库不要加入构建；RTOS/LVGL 由前置选择决定。
-- UI 源码加入构建：`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c`、`ui/ui_kit/*.c`；LVGL 加入 `middleware/lvgl/src/**/*.c`；`lv_conf.h` 位于 `ui/`。
+- `Core/` 启动/系统/中断；`Drivers/` 厂商库；`common/` 公共基础；`third_party/` 其他独立外部库；`ui/` UI 源码；`middleware/lvgl/`、`middleware/freertos/`、`middleware/lwip/`、`middleware/fatfs/` 等核心平台库上游源码。
+- `third_party` 与 `middleware/` 下核心平台库源码都不改；版本/来源/License 在约定书写清。
+- 没有使用的库不要加入构建；RTOS/网络/文件系统/LVGL 由前置选择决定。
+- UI 源码加入构建：`ui/generated/*.c`、`ui/generated/ui_screens/*.c`、`ui/custom/*.c`、`ui/ui_kit/*.c`；LVGL 加入 `middleware/lvgl/src/**/*.c`；FreeRTOS/LwIP/FatFs 按各自 port 层和源文件加入；`lv_conf.h` 位于 `ui/`。
 - CMake 和 Keil 都必须包含 `-Wall -Wextra`（建议 `-Werror`），目标 0 警告。
 
 ## 3. DEBUG / RELEASE
@@ -99,7 +99,10 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${PROJECT_ROOT}/middleware/lvgl
     ${PROJECT_ROOT}/middleware/lvgl/src
     ${PROJECT_ROOT}/middleware/lvgl/include
-    # 厂商库 include、FreeRTOS include ...
+    # ${PROJECT_ROOT}/middleware/freertos/include（再按 port 补 portable 目录）
+    # ${PROJECT_ROOT}/middleware/lwip/src/include
+    # ${PROJECT_ROOT}/middleware/fatfs
+    # 厂商库 include、其他 third_party include ...
 )
 
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
@@ -132,6 +135,6 @@ endif()
 - [ ] 未把测试桩/PC 代码编进目标
 - [ ] UI 生成区 `ui/generated` 与手写区 `ui/custom` 已分开，构建包含 generated/custom/ui_kit
 - [ ] LVGL 源码在 `middleware/lvgl/`，`lv_conf.h` 在 `ui/`
-- [ ] `third_party` 与 `middleware/lvgl` 版本/来源/License 有记录
+- [ ] `third_party` 与 `middleware/` 下核心平台库的版本/来源/License 有记录
 - [ ] map 检查 Flash/RAM 预算
 - [ ] 没有混用 HAL/标准库

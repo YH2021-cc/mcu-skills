@@ -82,10 +82,10 @@
 
 - `app/`（只放产品业务/流程/状态管理；`app_config.h`；不碰 HAL/寄存器）
 - `common/`（纯公共类型/错误码；无上层/硬件依赖）
-- `middleware/`（软定时器、CRC、事件总线、日志、协议胶水、RTOS 适配，以及 `middleware/lvgl/` 的 LVGL 源码；硬件无关）
+- `middleware/`（软定时器、CRC、事件总线、日志、协议胶水、RTOS 适配，以及 `middleware/lvgl/`、`middleware/freertos/`、`middleware/lwip/`、`middleware/fatfs/` 等核心平台库源码；硬件无关）
 - `drivers/`（板外芯片/设备驱动：DHT11/SHT30/W25Q64 等；不写引脚/寄存器/业务）
 - `bsp/`（GPIO/UART/SPI/I2C/ADC/PWM/TIM/EXTI/DMA/Clock/IRQ/Flash/板级初始化；同类外设用 ID 统一管理多个实例）
-- `third_party/`（FreeRTOS/LwIP/FatFs 等上游源码，不修改；版本/License 记录；LVGL 不在此）
+- `third_party/`（TinyUSB/mbedTLS/外部协议栈等其他独立库；不修改；版本/License 记录；核心平台库不在此）
 - `ui/`（`generated/` + `custom/`、`ui_kit/`、资源、`lv_conf.h`；LVGL 源码放 `middleware/lvgl/`）
 - `Core/`、`Drivers/`（启动/基础初始化与厂商库）
 - `Project/`（CMake 或 ARM-MDK 二选一；DEBUG/RELEASE 两套；C 标准/Keil 策略明确）

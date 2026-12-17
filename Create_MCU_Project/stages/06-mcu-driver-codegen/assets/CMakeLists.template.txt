@@ -31,7 +31,8 @@ set(APP_SRC
     ${PROJECT_ROOT}/bsp/bsp_clock.c
     ${PROJECT_ROOT}/bsp/bsp_irq.c
     # drivers/*.c
-    # third_party/<rtos>/*.c（按前置选择）
+    # middleware/freertos、middleware/lwip、middleware/fatfs 等核心平台库源文件（按 port/前置选择显式加入）
+    # third_party/<name>/*.c（其他独立库，按需）
     # Drivers/...（厂商库，按 MCU/库类型）
 )
 
@@ -77,7 +78,10 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${PROJECT_ROOT}/middleware/lvgl
     ${PROJECT_ROOT}/middleware/lvgl/src
     ${PROJECT_ROOT}/middleware/lvgl/include
-    # ${PROJECT_ROOT}/third_party/FreeRTOS/Source/include
+    # ${PROJECT_ROOT}/middleware/freertos/include（再按 port 补 portable 目录）
+    # ${PROJECT_ROOT}/middleware/lwip/src/include
+    # ${PROJECT_ROOT}/middleware/fatfs
+    # ${PROJECT_ROOT}/third_party/<name>/...（其他独立库，按需）
     # ${PROJECT_ROOT}/Drivers/CMSIS/Include
     # ${PROJECT_ROOT}/Drivers/STM32F1xx_HAL_Driver/Inc
 )
