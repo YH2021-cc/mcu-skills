@@ -42,7 +42,6 @@
 - `tests/test_template.c` 默认编译 `common/err.c` + `middleware/mw_fsm.c` + 测试文件；实际项目按自己的源文件替换脚本参数/列表。
 - C 标准与目标一致，默认 C99；gcc 示例：`-std=c99 -Wall -Wextra -Werror`。
 - 运行脚本必须返回非零退出码失败；CI/提交前运行；生成报告写测试命令和结果。
-- GUI 组件库另有持久化 smoke test：`tests/ui_kit/host_v8.c`、`host_v9.c` 和 `run_host_test.ps1`，覆盖 30 个组件的编译/初始化/基础 setter 与主题切换；它是 LVGL 组件测试，不替代 BSP/目标板验证。
 - Fake 只模拟接口行为，不模拟电气时序；上板仍需示波器/逻辑分析仪。
 - 协议解析：帧头、长度、CRC、序号、非法偏移、截断帧
 - 环形缓冲：满/空/回绕/单生产者单消费者

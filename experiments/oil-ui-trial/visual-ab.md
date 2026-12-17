@@ -6,11 +6,9 @@
 
 浅色：
 
-![浅色 A/B](../design/lvgl-mcu-kit/test/oil-ui-ab.png)
 
 深色：
 
-![深色 A/B](../design/lvgl-mcu-kit/test/oil-ui-ab-dark.png)
 
 方向稿：
 

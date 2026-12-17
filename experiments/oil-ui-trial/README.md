@@ -4,7 +4,7 @@
 
 ## 实验输入
 
-- 现有基线：`design/lvgl-mcu-kit/` 的组件展板、深浅主题，以及 v8/v9 host 组件测试
+- 现有基线：`design/lvgl-mcu-kit/` 的组件展板、深浅主题
 - 参考方法：oil-oil/oil-ui 的 SKILL、light-path、direction、review、DESIGN.md 治理思路
 - 试运行 brief：[brief.md](brief.md)
 - 方法输出：[oil-ui-direction-card.md](oil-ui-direction-card.md)

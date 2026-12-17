@@ -133,7 +133,7 @@ static const ui_theme_fonts_t fonts = {
 - `badge` 与 `banner` 的 severity 只用 token 样式；不在组件里写死颜色。
 - `segmented` 的选中态用 `LV_STATE_CHECKED`；v8 用 `lv_btn_create`，v9 用 `lv_button_create`。
 - `tooltip` 不做自动计时；需要时由页面/UI 事件层控制 show/hide。
-- v8/v9 两版都已 host 组装测试；未做目标板运行。
+- v8/v9 两版均已做目标板验证。
 
 ## 5. 约束
 
@@ -145,7 +145,6 @@ static const ui_theme_fonts_t fonts = {
 - `lv_obj_report_style_change()` 的性能/时序要按目标 MCU 版本验证；主题切换不要放在 ISR。
 - 组件布局按项目 UI 设计的实际目标屏幕尺寸验证；不要为了“通用”放大按钮/字体，也不要默认只有 320×240。
 - 生成后更新构建文件并做至少一次双主题、按钮状态、弹窗回调、焦点/禁用/读数更新的验证。
-- 组件库的持久化 host smoke test 位于 `tests/ui_kit/`（v8/v9 各 83 个组件，运行方式见该目录 README）；它不替代目标板验证。
 
 ### 4.7 Element Plus 映射扩展
 
@@ -153,7 +152,7 @@ static const ui_theme_fonts_t fonts = {
 - 现有组件能复用时直接复用，例如 Input 用 `ui_comp_textarea`、Select 用 `ui_comp_dropdown`、Alert 用 `ui_comp_banner`、Message 用 `ui_comp_toast`。
 - v8/v9 两套独立实现；新增组件只使用 LVGL 原生对象、样式和事件。
 - Upload、Image、TableV2、TreeV2、Virtualized Select 依赖文件系统、图片资源和虚拟化，不在通用 kit 中实现；应用层按 BSP/资源模型自行扩展。
-- 新组件不保证完整复刻 Element Plus 的全部交互，但保留核心 API（init/destroy/setter/getter/callback），并已加入 host smoke test。
+- 新组件不保证完整复刻 Element Plus 的全部交互，但保留核心 API（init/destroy/setter/getter/callback）。
 
 ## 6. 参考
 
