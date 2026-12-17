@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file    ui_kit.h
  * @brief   LVGL v9 UI Kit 入口
  * @details 只包含 v9 版本；不要与 v8 目录混用。
@@ -37,5 +37,26 @@
 #include "ui_comp_tooltip.h"
 #include "ui_comp_segmented.h"
 #include "ui_comp_stepper.h"
+#include "ui_comp_text.h"
+#include "ui_comp_typography.h"
+#include "ui_comp_link.h"
+#include "ui_comp_icon.h"
+#include "ui_comp_divider.h"
+#include "ui_comp_space.h"
+#include "ui_comp_container.h"
+#include "ui_comp_layout.h"
+#include "ui_comp_scrollbar.h"
+#include "ui_comp_splitter.h"
+#include "ui_comp_form.h"
+#include "ui_comp_form_item.h"
+#include "ui_comp_radio.h"
+#include "ui_comp_rate.h"
+#include "ui_comp_avatar.h"
+#include "ui_comp_tag.h"
+#include "ui_comp_result.h"
+#include "ui_comp_skeleton.h"
+#include "ui_comp_descriptions.h"
+#include "ui_comp_timeline.h"
+#include "ui_comp_calendar.h"
 
 #endif /* UI_KIT_H */
